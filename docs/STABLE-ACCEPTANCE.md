@@ -16,7 +16,7 @@
 
 每次候选均以精确源码 SHA、实际支持矩阵、适用 Actions、必要人工验收及实际 Release 文件为准。关闭 Issue、PR 合并、单个 workflow 通过、历史版本曾发布或候选可下载，均不能单独替代 Stable 门禁。
 
-本次文件检查基线为 main@f292818ac78f8c8d61491c920ca9e5db30acdce5。下一目标 Stable 候选 SHA、版本、EXE、ZIP、SHA256SUMS.txt 和 run ID 均未提供。以下状态针对本次未指定候选，统一记为“未完成，待候选复验”。历史正式 Release 按原版本保留。
+下一目标 Stable 候选 SHA、版本、EXE、ZIP、SHA256SUMS.txt 和 run ID 均未提供。以下状态针对本次未指定候选，统一记为“未完成，待候选复验”。历史正式 Release 按原版本保留。
 
 ### 正式 Stable 必要门禁
 
@@ -29,7 +29,7 @@
 | GATE-005 | 兼容性 | 声明支持矩阵中的 Chrome、Tampermonkey、权限、GM API 和注入时序通过验证。 | REQ-006..010、017、018；NFR-006 | TASK-005/#510、TASK-007/#486、TASK-018/[#608](https://github.com/devin930906/userscript-auto-healer/issues/608) | 支持版本矩阵、真实样例、自动化与人工执行证据。 | 未完成，矩阵和实机复验待完成。 | 跨版本真实测试 | 阻断 |
 | GATE-006 | 安全性 | Profile/进程边界、脚本隔离、AI 隐私、补丁范围、审批和失败关闭满足要求。 | REQ-007、015、019..021、026；NFR-001..004、010 | TASK-001、007、009..011、014、018；[#486](https://github.com/devin930906/userscript-auto-healer/issues/486)、[#487](https://github.com/devin930906/userscript-auto-healer/issues/487)、[#488](https://github.com/devin930906/userscript-auto-healer/issues/488)、[#489](https://github.com/devin930906/userscript-auto-healer/issues/489)、[#604](https://github.com/devin930906/userscript-auto-healer/issues/604)、[#608](https://github.com/devin930906/userscript-auto-healer/issues/608) | 本次 SHA 安全测试、权限与网络负例。未知状态不得授权未批准写入或外发。 | 未完成，须复验完整风险集。 | 负例、供应链、隐私与权限测试 | 阻断 |
 | GATE-007 | 可靠性 | 批处理、取消、有限重试、持久恢复、备份、回滚、字节完整性和失败隔离通过。 | REQ-020..025；NFR-004、005、009 | TASK-011/#489、TASK-012/#603、TASK-013/[#857](https://github.com/devin930906/userscript-auto-healer/issues/857)、TASK-014..016/#604..606 | 中断、并发、文件冲突、恢复、重新同意、内容散列和 MANUAL-003 证据。 | 未完成，#857 完整链路待验。 | 注入与恢复审计 | 阻断 |
-| GATE-008 | 安装部署 | 真实 EXE 安装、启动、真实旧版本升级、卸载和数据保留策略通过。 | REQ-027；NFR-012 | TASK-019/[#609](https://github.com/devin930906/userscript-auto-healer/issues/609)、TASK-021/#610 | MANUAL-004、EXE 散列、系统/前版本、升级数据和卸载记录。 | 未完成，当前候选资料缺失。 | 真实安装与卸载记录 | 阻断 |
+| GATE-008 | 安装部署 | 真实 EXE 安装、启动、从已发布版本升级、卸载和数据保留策略通过。 | REQ-027；NFR-012 | TASK-019/[#609](https://github.com/devin930906/userscript-auto-healer/issues/609)、TASK-021/#610 | MANUAL-004、EXE 散列、系统/前版本、升级数据和卸载记录。 | 未完成，当前候选资料缺失。 | 真实安装与卸载记录 | 阻断 |
 | GATE-009 | 便携运行 | 正式 ZIP 结构完整、安全解压、移动、直接启动和数据路径符合说明。 | REQ-028；NFR-004、011 | TASK-020（历史 #215）、TASK-021/#610 | Release ZIP SHA、MANUAL-005、清单、不同路径和只读目录证据。 | 未完成，新 Release 文件未验证。 | ZIP 文件头/清单/解压哈希/干净 VM 运行 | 阻断 |
 | GATE-010 | 文档完整性 | 用户、开发、测试、风险、安装和发布文档与产品及门禁一致。 | REQ-001..028；NFR-008 | 全部适用任务；[#610](https://github.com/devin930906/userscript-auto-healer/issues/610) | 同 SHA 文档工作流、链接/编号验证和独立审阅。 | 未完成，本轮文件须先审查和验证。 | 交叉追踪与独立审阅 | 阻断 |
 | GATE-011 | 发行产物完整性 | 同一源码提交的 EXE/ZIP、版本、tag、清单和实际下载一致。 | REQ-027、028；NFR-011、012 | TASK-019/#609、TASK-020（历史 #215）、TASK-021/#610 | 发布前核对构建 run、文件 SHA、SHA256SUMS.txt 和 MANUAL-004/005/008。发布后核对 tag、Release 下载文件及散列，完成门禁收据。 | 未完成，没有本轮正式候选和 Release 证据。 | Release 附件重新下载验证 | 阻断 |
@@ -40,7 +40,7 @@
 
 | 日期 | 候选版本与源码 SHA | 通过门禁 | 待验门禁 | 人工验收 | Release/tag/资产散列 | 结论 |
 |---|---|---|---|---|---|---|
-| 2026-11-30 | 无候选；检查基线 main@f292818ac78f8c8d61491c920ca9e5db30acdce5 | 无本轮 Stable 候选通过证据 | GATE-001..011 | 未执行 | 本轮未建立 Release | 发布受阻/待候选验证。 |
+| 2026-11-30 | 无冻结候选 | 无本轮 Stable 候选通过证据 | GATE-001..011 | 未执行 | 本轮未建立 Release | 发布受阻/待候选验证。 |
 
 ### 正式放行条件
 

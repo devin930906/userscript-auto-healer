@@ -3,7 +3,7 @@
 - 文档名称：CI/CD 与 Release 交付方案
 - 文档编号：DOC-14
 - 文档职责：记录仓库的实际 Actions、Windows EXE/ZIP 候选构建、本地检查入口和正式 Release 放行边界。
-- 当前版本：1.1
+- 当前版本：1.2
 - 状态：已确认
 - 最后更新日期：2026-11-30
 - 适用范围：当前主干中已存在的检查工作流、Windows 候选构建与后续正式 Stable 发布。
@@ -14,7 +14,7 @@
 
 ### 当前基线和证据原则
 
-本次检查基线为 main@f292818ac78f8c8d61491c920ca9e5db30acdce5。每次开发或发布前仍须重新核对远端默认分支、精确提交、PR、工作树及当前 workflow。检查结果只证明同一 SHA 上日志记录的步骤，不能推断未运行的 job、真实用户环境或 Stable 门禁已通过。
+每次开发或发布前仍须重新核对远端默认分支、精确提交、PR、工作树及当前 workflow。检查结果只证明同一 SHA 上日志记录的步骤，不能推断未运行的 job、真实用户环境或 Stable 门禁已通过。
 
 现有主要应用和 Windows 打包工作流使用 Node.js 22 与 Windows 2025 runner。版本与依赖以 package.json 和 package-lock.json 为准。EXE 与 ZIP 必须从同一批准的源码提交构建。候选 Artifact 仅供测试，不是 GitHub Release。
 
@@ -54,16 +54,16 @@ pwsh -NoProfile -File .\scripts\test-windows-candidate-checksums.ps1
 pwsh -NoProfile -File .\scripts\windows-package-candidate.ps1
 ~~~
 
-运行前核实当前脚本内容、npm run build 已完成、Electron Windows runtime 与 Inno Setup 6 ISCC.exe 可用，候选输出和 userData 处于可丢弃的隔离位置。候选构建不会生成 Stable Release。生产打包脚本只在正式发布条件满足后通过指定工作流执行。
+运行前核实当前脚本内容、npm run build 已完成、Electron Windows runtime 与 Inno Setup 6 ISCC.exe 可用，候选输出和 userData 处于可丢弃的隔离位置。候选构建不会生成 Stable Release。取得对应授权、核对冻结提交和适用门禁后，全本地模式可在实际 Windows 运行环境执行 [生产打包脚本](../scripts/windows-package-production.ps1)，全云端模式由登记的工作流执行。构建与 GitHub Release 发布分别核对授权。
 
-### 新版持续开发模式的验证交接
+### 云端与本地开发验证
 
-| 指令 | 主执行位置 | 验证要求 |
+| 模式 | 主执行位置 | 验证要求 |
 |---|---|---|
-| 新版（8）全云端 | GitHub 仓库、PR、Actions | 记录实际 PR head SHA、required check 及每个适用 job 状态。真实用户环境测试单独列为待验收。 |
-| 新版（13）全本地 | 完整本地检出、Windows/Node 工具链 | 保存本地命令、环境、结果及 SHA。集成前重查远端差异、PR head/base 和适用 GitHub 检查。 |
+| 全云端 | GitHub 仓库、PR、Actions | 记录实际 PR head SHA、required check 及每个适用 job 状态。真实用户环境测试单独列为待验收。 |
+| 全本地 | 完整本地检出、Windows/Node 工具链 | 保存本地命令、环境、结果及 SHA。推送前核对会自动触发的工作流，提交 PR 时将仓库集成检查与本机执行证据分别记录。 |
 
-更换执行环境不改变同一需求、TASK、Issue、TEST、风险和 GATE 的验收标准。云端无法执行的真实用户环境项须标记为待人工验收或受阻。
+两种模式共用需求、TASK、Issue、TEST、风险和 GATE。云端无法执行的真实用户环境项标记为待人工验收或受阻。全本地模式在本机执行开发、测试和构建，当前仓库要求 PR 合并时核对平台集成状态。
 
 ### EXE、真实 ZIP 与校验清单
 
@@ -102,7 +102,7 @@ pwsh -NoProfile -File .\scripts\windows-package-candidate.ps1
 ### ZIP 便携版
 
 必须是真实的 `.zip` 归档，来自与 EXE 安装版相同源提交的完整 Windows 便携应用目录及运行依赖。优先使用 Windows GitHub Actions 中可验证的 PowerShell `Compress-Archive` 创建 ZIP，并通过文件头、归档条目清单、解压文件哈希、路径安全与实际启动验证证明格式及内容正确；不得通过重命名扩展名伪造 ZIP。不得将 GitHub Actions 自动提供的工件容器 ZIP 当作已经验证的产品便携包。
-便携包中须包含完整应用入口与必要资源，不要求用户安装 Node/npm，不假设用户 Chrome 已内置于包中。配置与历史默认存放于允许的用户数据位置；若选择便携目录，遇只读目录必须提示并安全降级到获用户同意的路径；凭据及迁移策略须实测。需检查 ZIP 条目相对路径、拒绝绝对路径与 `../` 路径穿越并避免解压覆盖，完整性校验 SHA-256；在干净 Windows VM 中解压至非构建目录，验证首次启动、核心功能、退出、数据保留和多路径运行。以上是下一次 Stable 候选必须执行的验收要求。v1.1.3 已发布的便携包与后续待验收候选分别按版本和校验值追溯。原先 RAR5 试用技术 PoC 只保留历史记录，RAR 创建器及其生产许可证不再是正式发布依赖。
+便携包中须包含完整应用入口与必要资源，不要求用户安装 Node/npm，不假设用户 Chrome 已内置于包中。配置与历史默认存放于允许的用户数据位置；若选择便携目录，遇只读目录必须提示并安全降级到获用户同意的路径；凭据及迁移策略须实测。需检查 ZIP 条目相对路径、拒绝绝对路径与 `../` 路径穿越并避免解压覆盖，完整性校验 SHA-256；在干净 Windows VM 中解压至非构建目录，验证首次启动、核心功能、退出、数据保留和多路径运行。以上是下一次 Stable 候选必须执行的验收要求。v1.1.3 已发布的便携包与后续待验收候选分别按版本和校验值追溯。
 
 ### 发布产物
 
@@ -116,4 +116,4 @@ pwsh -NoProfile -File .\scripts\windows-package-candidate.ps1
 
 ## 变更记录
 
-- 2026-11-30：新建 DOC-14，建立 Actions、候选/生产包边界及新版（8）/（13）的验证交接规则。
+- 2026-11-30：新建 DOC-14，建立 Actions、候选/生产包边界及云端、本地各自的验证交接规则。

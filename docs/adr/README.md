@@ -16,8 +16,8 @@
 | --- | --- | --- | --- |
 | [ADR-001](ADR-001-application-baseline.md) | Electron、TypeScript、安全桌面入口 | 已作为现有首期骨架采用，仍受 IPC 和兼容约束 | 框架或进程权限变化前重新论证 |
 | [ADR-002](ADR-002-real-userscript-acceptance.md) | 用获授权真实环境证明脚本执行和业务结果 | 适用，真实人机验证留证 | 新增支持矩阵或改变证据标准须复审 |
-| [ADR-003](ADR-003-windows-dual-package.md) | Windows 安装与便携双产物 | 双产物决定延续，便携格式以 ADR-004 为准 | 发布方式或安装技术变化须复审 |
-| [ADR-004](ADR-004-portable-zip.md) | 正式便携包使用 ZIP | 现行格式决定，覆盖早期 RAR 格式规划 | 改变交付形式须取得确认 |
+| [ADR-003](ADR-003-windows-dual-package.md) | Windows 安装与便携双产物 | 现行双产物、安装器与源提交一致性决定 | 发布方式或安装技术变化须复审 |
+| [ADR-004](ADR-004-portable-zip.md) | 正式便携包使用 ZIP | 现行便携格式及文件完整性决定 | 改变交付形式须取得确认 |
 | [ADR-005](ADR-005-tampermonkey-primary.md) | Tampermonkey 为首选及 Stable 必测管理器 | 现行，替换或扩大管理器验收须单独验证 | 新增管理器时复核真实能力与验收证据 |
 
 重要决策变化以新增或更新 ADR 追踪，记录决策背景、备选、影响、安全边界、可逆性和验证方式。

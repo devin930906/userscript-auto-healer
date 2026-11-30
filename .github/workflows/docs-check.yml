@@ -7,7 +7,6 @@ on:
       - 'README.md'
       - 'AGENTS.md'
       - '.github/scripts/verify-predevelopment.py'
-      - '.github/scripts/verify-governance-recovery.py'
       - '.github/workflows/docs-check.yml'
   pull_request:
     paths:
@@ -15,7 +14,6 @@ on:
       - 'README.md'
       - 'AGENTS.md'
       - '.github/scripts/verify-predevelopment.py'
-      - '.github/scripts/verify-governance-recovery.py'
       - '.github/workflows/docs-check.yml'
   workflow_dispatch:
 
@@ -28,6 +26,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the canonical docs root, archive, links and traceability
+      - name: Verify canonical documents, indexed directories and references
         shell: bash
         run: python3 .github/scripts/verify-predevelopment.py --self-test
