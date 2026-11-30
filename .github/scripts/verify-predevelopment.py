@@ -5,9 +5,51 @@ This validates Markdown source consistency, not runtime product functionality.
 """
 from pathlib import Path
 import re
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
+
+CORE_DOCUMENTS = (
+    "INDEX.md", "PROJECT-DEFINITION.md", "REQUIREMENTS-SPECIFICATION.md",
+    "SCOPE-ROADMAP.md", "TECHNICAL-RESEARCH.md", "SYSTEM-ARCHITECTURE.md",
+    "DATA-INTERFACE-DESIGN.md", "USER-EXPERIENCE.md", "SECURITY-RISK.md",
+    "TEST-QUALITY-PLAN.md", "DEVELOPMENT-PLAN.md", "ISSUES-REGISTRY.md",
+    "ENGINEERING-GOVERNANCE.md", "CI-CD-RELEASE.md", "PLUGIN-SKILLS-GUIDE.md",
+    "DEVELOPMENT-PROGRESS.md", "REQUIREMENTS-TRACEABILITY.md",
+    "FINAL-MANUAL-ACCEPTANCE.md", "STABLE-ACCEPTANCE.md", "PREPARATION-HANDOVER.md",
+    "adr/README.md",
+)
+
+CORE_METADATA = (
+    "文档名称", "文档编号", "文档职责", "当前版本", "状态", "最后更新日期",
+    "适用范围", "权威资料来源", "关联文档",
+)
+
+FIXED_SECTIONS = {
+    "PLUGIN-SKILLS-GUIDE.md": (
+        "插件研究范围与核实状态", "全部插件能力档案", "全部已发现 Skills 工作档案",
+        "插件与 Skills 适用性分类", "GitHub 插件与 GitHub MCP 分工",
+        "项目生命周期任务路由矩阵", "各开发阶段插件调用顺序", "多插件协同与成果交接",
+        "重叠能力与工具选择优先级", "权限授权及文件实体化规则",
+        "插件失败与备用执行机制", "能力变更与指南维护记录",
+    ),
+    "DEVELOPMENT-PROGRESS.md": (
+        "项目身份与进度基线", "当前版本与开发阶段", "前期准备完成度", "正式开发任务完成度",
+        "正式开发剩余百分比", "自动化验证完成度", "人工验收完成度", "Stable 发布验收完成度",
+        "全部任务数量统计", "已完成任务", "正在处理的任务", "尚未开始的任务", "受阻与失败任务",
+        "当前分支及未合并 PR", "已知风险与待决策事项", "下一项开发任务",
+        "最近验证与完成证据", "完整进度变更记录",
+    ),
+    "PREPARATION-HANDOVER.md": (
+        "项目名称", "GitHub 仓库地址", "实际默认分支", "准备工作分支", "工程基线提交 SHA",
+        "准备工作 PR", "项目目标与范围基线", "正式需求版本", "已确认技术路线",
+        "已确认系统架构", "工程文档读取顺序", "插件与 Skills 指南位置", "Issues 登记位置",
+        "实际必要任务数量", "当前开发进度", "已完成准备事项", "尚未完成准备事项",
+        "阻断问题与剩余风险", "首个可执行开发任务", "下一阶段进入条件",
+        "准备阶段审查结果", "最终准备状态",
+    ),
+}
 
 
 def read(path):
@@ -36,6 +78,50 @@ def references_exist():
             if not (ROOT / target).is_file():
                 missing.append((str(source.relative_to(ROOT)), target))
     assert not missing, f"Unknown local document references: {missing}"
+
+
+def check_core_documents():
+    for index, name in enumerate(CORE_DOCUMENTS, start=1):
+        source = DOCS / name
+        assert source.name in {entry.name for entry in source.parent.iterdir()}, (
+            f"Missing required authority: docs/{name}"
+        )
+        content = read(f"docs/{name}")
+        assert content.startswith("# "), f"Missing document title: docs/{name}"
+        markers = re.findall(r"^## (.+)$", content, re.MULTILINE)
+        required_markers = ("正式正文", "未决事项", "变更记录")
+        assert [marker for marker in markers if marker in required_markers] == list(
+            required_markers
+        ), f"Missing or out-of-order main sections: docs/{name}"
+        metadata = content.split("## 正式正文", 1)[0]
+        fields = re.findall(r"^(?:- )?(?:\*\*)?([^：:\n*]+)(?:\*\*)?[：:]", metadata, re.MULTILINE)
+        assert [field for field in fields if field in CORE_METADATA] == list(
+            CORE_METADATA
+        ), f"Missing or out-of-order metadata: docs/{name}"
+        assert f"DOC-{index:02d}" in metadata, f"Incorrect document ID: docs/{name}"
+        if name in FIXED_SECTIONS:
+            expected = FIXED_SECTIONS[name]
+            headings = re.findall(r"^#{2,6} (?:\d+\. )?(.+)$", content, re.MULTILINE)
+            assert tuple(title for title in headings if title in expected) == expected, (
+                f"Missing or out-of-order fixed sections: docs/{name}"
+            )
+        for match in re.finditer(r"\[[^\]\n]*\]\(([^\s)]+)\)", content):
+            target = urlsplit(match.group(1))
+            if target.scheme or target.netloc or not target.path:
+                continue
+            path = source.parent / unquote(target.path)
+            assert path.exists(), f"Broken relative link in docs/{name}: {target.path}"
+    check_numbered("docs/ISSUES-REGISTRY.md", "TASK", 21)
+    for prefix, count in (("REQ", 28), ("NFR", 12)):
+        path = "docs/REQUIREMENTS-TRACEABILITY.md"
+        check_numbered(path, prefix, count)
+        for identity, line in rows(path, prefix):
+            assert len(line.strip("|").split("|")) == 17, (
+                f"{path}: incorrect field count for {identity}"
+            )
+    audit = read("docs/PREPARATION-HANDOVER.md")
+    items = re.findall(r"^\| (\d{2}) \|", audit, re.MULTILINE)
+    assert items == [f"{i:02d}" for i in range(1, 25)], "Preparation audit must retain all 24 items"
 
 
 def check_traceability(req_ids, test_ids, task_ids, gate_ids):
@@ -192,6 +278,8 @@ def main():
     references_exist()
     check_traceability(req_ids, test_ids, task_ids, gate_ids)
     check_stage_contract()
+    check_core_documents()
+    print("PASS: 20 current core documents, ADR index, fixed sections and 24 preparation checks")
     print("PASS: 28 REQ/TEST traceability rows, 21 tasks, 11 gates, local documentation links and staged admission contract")
 
 

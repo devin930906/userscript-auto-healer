@@ -1,5 +1,7 @@
 # 2026-11-02 新版（4）/（7）Stable 指令迁移与开发交接
 
+> 本页记录旧版指令迁移。新版（5）准备及后续开发入口见 [工程索引](INDEX.md) 和 [准备交接](PREPARATION-HANDOVER.md)。
+
 > 目标仓库：https://github.com/devin930906/userscript-auto-healer。本文件是当前执行规则与实证迁移记录；每次新对话须重新核实 GitHub 远端状态，不得以本文件的历史 SHA 冒充当前 HEAD。
 
 ## 迁移依据与保留范围

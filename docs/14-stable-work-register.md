@@ -1,5 +1,7 @@
 # Stable 剩余工作登记（基线快照）
 
+> 现行开发状态统一汇总在 [开发进度](DEVELOPMENT-PROGRESS.md)，正式任务的 GitHub 对应关系见 [Issues 登记](ISSUES-REGISTRY.md)。本页保留基线快照和阶段证据。
+
 > **2026-11-28 当前核验补充**：`main@e7b4482efc976a818700896ad5b9d4978922d58a` 已整合 PR #978（TASK-013/#857）的逐脚本 fail-closed 历史阶段提示归一化；合并后 Application Skeleton #46119733874 为 1,346 tests / 1,343 pass / 0 fail / 3 skipped，Windows shell smoke 通过。该增量不等于逐脚本阶段持久化或完整 TEST-022/GATE-007 通过。Chrome 诊断 #46119855584 的 3 次隔离启动样本通过，但间歇 CDP_TIMEOUT 根因仍未确认，#510 保持 Open。Stable 必需 GATE、正式候选双包与最终人工验收仍未完成。
 
 > **2026-11-02 最新工作索引**：原始工作项与阶段实证继续有效；新增 Issue #603..#610 补全已批准 TASK，不代表新功能或完成验收。旧 Issue 锁交接不再是阻断，但 Windows/Chrome/Tampermonkey、安全回滚与全部 Stable GATE 仍需证据。参见 `docs/19-stable-v7-migration.md`。

@@ -1,0 +1,127 @@
+# 开发进度
+
+- 文档名称：开发进度
+- 文档编号：DOC-16
+- 文档职责：汇总当前阶段、完成度、证据、受阻任务和续接顺序。
+- 当前版本：1.0
+- 状态：待审查
+- 最后更新日期：2026-11-30
+- 适用范围：新版（5）工程准备及下一次 Stable 必要任务。
+- 权威资料来源：[任务登记](ISSUES-REGISTRY.md)、[开发计划](DEVELOPMENT-PLAN.md)、[测试质量计划](TEST-QUALITY-PLAN.md)、[Stable 验收](STABLE-ACCEPTANCE.md)及对应 GitHub 对象。
+- 关联文档：[准备交接](PREPARATION-HANDOVER.md)、[追溯矩阵](REQUIREMENTS-TRACEABILITY.md)、[GitHub 开放 Issues](https://github.com/devin930906/userscript-auto-healer/issues?q=is%3Aissue+is%3Aopen)
+
+## 正式正文
+
+### 项目身份与进度基线
+
+Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。本次迁移以 [main@f292818](https://github.com/devin930906/userscript-auto-healer/commit/f292818ac78f8c8d61491c920ca9e5db30acdce5) 为审查输入。续接时读取实时默认分支、全部开放 PR、Issues 以及精确 SHA 的检查结果。
+
+### 当前版本与开发阶段
+
+`package.json` 版本为 `1.1.3`，GitHub 最新正式发行 [v1.1.3](https://github.com/devin930906/userscript-auto-healer/releases/tag/v1.1.3) 来自早期提交。下一次 Stable 版本号尚未锁定。当前轮属于既有仓库的新版（5）准备迁移，跨阶段产品实现和真实验收按各自任务续接。
+
+### 前期准备完成度
+
+按 [准备交接](PREPARATION-HANDOVER.md) 的 24 项固定审查计算。合并前 **23 / 24（95.83%）**。准备 PR 通过检查、合并并在默认分支回读成果后，审查项 24 转为通过，准备完成度为 **24 / 24（100.00%）**。该项状态以 PR 和回读收据为准。
+
+### 正式开发任务完成度
+
+**5 / 21（23.81%）**。已满足各自明确的工程任务交付范围并有合并、适用范围验证的五项任务列于下方。完整真实环境验收仍应按相应 TEST、MAN 与 GATE 记录。部分实现、历史候选、旧 Release、Issue 状态及 PR 数量各自保留证据。
+
+### 正式开发剩余百分比
+
+**16 / 21（76.19%）**。此比例采用必要任务数量口径。可选扩展不进入分母。基线变化须记录旧值、新值、原因和对应任务，完成证据因回归失效时按实际情况回退。
+
+### 自动化验证完成度
+
+**0 / 28（0.00%）**。分母为 TEST-001 至 TEST-028 的 28 个必要验收编号，当前尚未建立对冻结候选逐项有效的自动化完整验收收据。本阶段按 [测试质量计划](TEST-QUALITY-PLAN.md) 维护每项适用自动验证；同一测试编号的多个命令合并为一项。主干的历史 Node、类型检查和 Electron 机器结果列于「最近验证与完成证据」，作为继续开发的实测依据。
+
+### 人工验收完成度
+
+**0 / 8（0.00%）**。分母为 [最终人工验收](FINAL-MANUAL-ACCEPTANCE.md) 的 8 项必要人工验收。正式集中验收尚未开始，完成后仅纳入对最终候选实际通过且附签署或证据的项目。
+
+### Stable 发布验收完成度
+
+**0 / 11（0.00%）**。现行门禁为 GATE-001 至 GATE-011，下一次 Stable 尚无满足完整条件的候选 SHA 和签署。旧发布、PoC 和阶段候选仍保留其原有验证范围。
+
+### 全部任务数量统计
+
+| 已完成 | 正在处理 | 待执行 | 待验证 | 受阻 | 合计 |
+| --- | --- | --- | --- | --- | --- |
+| 5 | 0 | 1 | 1 | 14 | 21 |
+
+后续状态使用待执行、进行中、待审查、待合并、待验证、已完成、受阻、失败、已取消、待人工验收。百分比按对应类别已通过数 ÷ 适用项数 × 100%，保留两位小数。分母未建立时写「尚未建立基线」。正式开发剩余百分比为 100% 减开发完成度。
+
+### 已完成任务
+
+| 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | 无 | 安全桌面骨架 | 已完成 | [#1](https://github.com/devin930906/userscript-auto-healer/pull/1) | `083de9db209d00b52183794687f0bb97d04e1e8d` | 骨架安全回归和 Electron smoke 通过 | 2026-11-30 | [Windows 验证](https://github.com/devin930906/userscript-auto-healer/actions/runs/39101063472) |
+| TASK-002 | 无 | 脚本导入与路径安全 | 已完成 | [#2](https://github.com/devin930906/userscript-auto-healer/pull/2) | `0a8b8ff1033fc99a01cc0c24978c092a016e7c7a` | 导入、原始字节、路径及程序化桌面操作通过 | 2026-11-30 | [Windows 验证](https://github.com/devin930906/userscript-auto-healer/actions/runs/39103414900) |
+| TASK-003 | 无 | 元数据与 AST 定位器 | 已完成 | [#3](https://github.com/devin930906/userscript-auto-healer/pull/3) | `cc15da038ecf01c4c03001e7165b7698eecab4d5` | 只读静态分析阶段通过 | 2026-11-30 | [Windows 验证](https://github.com/devin930906/userscript-auto-healer/actions/runs/39104178253) |
+| TASK-004 | 无 | 网站与验证场景登记 | 已完成 | [#4](https://github.com/devin930906/userscript-auto-healer/pull/4) | `dc088797220f9a3d7efa5b1d89dede6ff0ae657c` | 场景登记与校验契约通过 | 2026-11-30 | [Windows 验证](https://github.com/devin930906/userscript-auto-healer/actions/runs/39104629620) |
+| TASK-006 | 无 | DOM 与 SPA 动态观测 | 已完成 | [#7](https://github.com/devin930906/userscript-auto-healer/pull/7) | `ee360dbdd936b92cc44609e7680d551fe364289d` | 只读观测阶段通过 | 2026-11-30 | [Windows 验证](https://github.com/devin930906/userscript-auto-healer/actions/runs/39110563542) |
+
+### 正在处理的任务
+
+产品任务无开放工作 PR。TASK-013 的上一阶段在 PR #978 已整合，剩余工作按下表及依赖继续登记。准备迁移自身不计入产品 TASK 数。
+
+### 尚未开始的任务
+
+这里的未开始指下一增量工作尚未开工。历史实现与验证继续追踪。
+
+| 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 待执行 | [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | `e7b4482efc976a818700896ad5b9d4978922d58a`（现有诊断基线） | 间歇复现、根因及修复验证尚未具备 | 2026-11-30 | [Windows 受控诊断](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) |
+| TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 待验证 | [交接 #979](https://github.com/devin930906/userscript-auto-healer/pull/979) | `aae9201ca1e1d54c233ff0f5cbc7b73fd922ad93`（诊断分支） | 真实脚本、已获授权 Profile、GM 和业务结果待验证 | 2026-11-30 | [历史诊断证据](https://github.com/devin930906/userscript-auto-healer/actions/runs/45965019514) |
+
+### 受阻与失败任务
+
+| 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-008 | [#980](https://github.com/devin930906/userscript-auto-healer/issues/980) | 故障分类与日志 | 受阻 | 见任务明细 | 尚无最终验收 SHA | 需 TASK-007 真实管理器诊断源 | 2026-11-30 | [任务明细](09-development-plan.md) |
+| TASK-009 | [#487](https://github.com/devin930906/userscript-auto-healer/issues/487) | 诊断至保守候选 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-008 的产品诊断证据 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
+| TASK-010 | [#488](https://github.com/devin930906/userscript-auto-healer/issues/488) | 自动验收门控 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需真实管理器及受控候选 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
+| TASK-011 | [#489](https://github.com/devin930906/userscript-auto-healer/issues/489) | 原件保护与恢复 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需通过 TASK-010 的可信门控 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
+| TASK-012 | [#603](https://github.com/devin930906/userscript-auto-healer/issues/603) | 导出与管理器版本状态 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需完成 TASK-007、TASK-011 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
+| TASK-013 | [#857](https://github.com/devin930906/userscript-auto-healer/issues/857) | 批量处理与恢复 | 受阻 | [#978](https://github.com/devin930906/userscript-auto-healer/pull/978) | `e7b4482efc976a818700896ad5b9d4978922d58a` | 阶段恢复契约整合，完整编排、恢复和真实验收依赖 TASK-008..012 | 2026-11-30 | [阶段验证](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) |
+| TASK-014 | [#604](https://github.com/devin930906/userscript-auto-healer/issues/604) | 可选 AI 网关 | 受阻 | [#893](https://github.com/devin930906/userscript-auto-healer/pull/893) | 见对应 PR | 需 TASK-009、TASK-013 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
+| TASK-015 | [#605](https://github.com/devin930906/userscript-auto-healer/issues/605) | 健康监控和历史 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-010、TASK-013 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
+| TASK-016 | [#606](https://github.com/devin930906/userscript-auto-healer/issues/606) | 多脚本兼容及恢复 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需已验收修复、验证和监控证据 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
+| TASK-017 | [#607](https://github.com/devin930906/userscript-auto-healer/issues/607) | Windows 完整用户旅程 | 受阻 | [#101](https://github.com/devin930906/userscript-auto-healer/pull/101)、[#102](https://github.com/devin930906/userscript-auto-healer/pull/102) | 见对应 PR | 需 TASK-013..016 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
+| TASK-018 | [#608](https://github.com/devin930906/userscript-auto-healer/issues/608) | 安全审计与端到端回归 | 受阻 | [#837](https://github.com/devin930906/userscript-auto-healer/pull/837) | 见对应 PR | 需 TASK-017 和完整产品验收输入 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
+| TASK-019 | [#609](https://github.com/devin930906/userscript-auto-healer/issues/609) | 最终 Windows EXE | 受阻 | [#839](https://github.com/devin930906/userscript-auto-healer/pull/839) | 见对应 PR | 需 TASK-018 与冻结候选人工安装、升级和卸载 | 2026-11-30 | [Stable 验收](STABLE-ACCEPTANCE.md) |
+| TASK-020 | [#610](https://github.com/devin930906/userscript-auto-healer/issues/610) | 最终真实便携 ZIP | 受阻 | [#839](https://github.com/devin930906/userscript-auto-healer/pull/839) | 见对应 PR | 需 TASK-018 与冻结候选人工直启、迁移及保留数据验证 | 2026-11-30 | [Stable 验收](STABLE-ACCEPTANCE.md) |
+| TASK-021 | [#610](https://github.com/devin930906/userscript-auto-healer/issues/610) | Stable 双产物正式验收 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-019/020、全部 GATE、发布授权和回读 | 2026-11-30 | [Stable 验收](STABLE-ACCEPTANCE.md) |
+
+### 当前分支及未合并 PR
+
+初始快照的默认分支是 `main`，GitHub 查询无任何开放产品 PR。准备分支为 `docs/preparation-standard-v5-20261130`。以 [准备 PR #981](https://github.com/devin930906/userscript-auto-healer/pull/981) 读取实际审查和合并状态。开工前重新检查同范围分支和路径差异。
+
+### 已知风险与待决策事项
+
+Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景、真实业务断言、用户 Windows 双包签署及发布版本仍需按任务核对。风险及恢复记载见 [安全与风险](SECURITY-RISK.md) 和 [最终人工验收](FINAL-MANUAL-ACCEPTANCE.md)。
+
+### 下一项开发任务
+
+**TASK-005 / [#510](https://github.com/devin930906/userscript-auto-healer/issues/510)**。在更新后的默认分支和适用 Windows 环境上复核已合并诊断与相同条件的失败/成功样本，按 Issue 隔离间歇性 Chrome/CDP 启动问题。诊断须使用获授权的自管测试实例和有限、脱敏证据。离开诊断子范围进入代码修复前，先取得可重复因果或等价验证。若某个环境受阻，按计划寻找独立、证据充分的任务子范围。
+
+### 最近验证与完成证据
+
+- [PR #978 合并后 Windows Application Checks](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) 的产品基线为 `e7b4482efc976a818700896ad5b9d4978922d58a`，共 1,346 项，1,343 通过、0 失败、3 条件跳过，Windows Shell Smoke 通过。其后审查输入仅含 PR #979 的文档差异。
+- [Chrome 启动诊断](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) 在相同基线上记录受控样本通过，间歇性失败根因仍待重现。
+- [历史详细证据](07-testing.md)、[历史交接](12-handoff.md) 和 [既有工作收据](14-stable-work-register.md) 保存精确来源、失败和阶段范围。
+
+### 完整进度变更记录
+
+| 日期 | 事件 | 基线及影响 |
+| --- | --- | --- |
+| 2026-11-30 | 建立新版（5）进度入口 | 以 f292818 为审查基准，登记 21 个原有任务及状态，正式开发分子 5、分母 21。历史工作、任务编号和原始失败证据向原文件追溯 |
+
+## 未决事项
+
+按照准备交接核对 PR，按本页及任务登记更新每次正式开发的开始、实现、验证、审查、合并及验收状态。
+
+## 变更记录
+
+2026-11-30 建立新版（5）固定 18 分区及必要任务计数口径。

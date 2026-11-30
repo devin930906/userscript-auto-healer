@@ -1,5 +1,7 @@
 # 项目开发交接
 
+> 新版（5）的接手入口见 [准备交接](PREPARATION-HANDOVER.md) 和 [开发进度](DEVELOPMENT-PROGRESS.md)。下文保存各次交接的对应日期、提交和验证范围。
+
 > **当前最新续接（2026-11-28）**：当前集成基线 `main@e7b4482efc976a818700896ad5b9d4978922d58a`。PR [#978](https://github.com/devin930906/userscript-auto-healer/pull/978) 已 squash 合并，关联 TASK-013 / REQ-022 / TEST-022 / Issue [#857](https://github.com/devin930906/userscript-auto-healer/issues/857)。该增量在 `src/jobs/batch-coordinator.ts` 增加纯函数 `recoverScriptTaskHint`，严格要求 `uah-script-task-hint-v1`、重新导入脚本 SHA-256 和精确数据对象匹配；历史阶段（包括 VERIFIED）只恢复为 QUEUED，并要求重新取得证据与用户同意，所有自动修改/回滚/Tampermonkey/业务权限仍为 false。它不是持久化逐脚本阶段账本，也没有接通完整诊断、修复、AI、真实管理器/业务流程。
 > PR RED [#46013923821](https://github.com/devin930906/userscript-auto-healer/actions/runs/46013923821)：1,342 pass / 1 expected fail / 3 skipped；PR GREEN [#46014879841](https://github.com/devin930906/userscript-auto-healer/actions/runs/46014879841)：1,346 tests / 1,343 pass / 0 fail / 3 skipped，TypeScript 与 Windows Shell Smoke 通过。合并后 main [#46119733874](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) 在合并 SHA 上通过：1,346 / 1,343 / 0 / 3，Windows Shell Smoke 通过。
 > 另对现有 Chrome 启动诊断工作流执行 [#46119855584](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584)：完整 Chrome fixture 65 tests / 65 pass / 0 fail / 2 skipped；三次隔离 Chrome 启动样本及三次 TEST-013 main-frame 样本通过，未开启 CPU pressure。该结果未复现间歇 CDP_TIMEOUT，根因仍未确认；Issue [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) 保持 Open。

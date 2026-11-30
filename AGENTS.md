@@ -2,10 +2,10 @@
 
 ## 现行准备标准与开发入口
 
-- 准备与续接以新版（4）及所选的新版（7）、（8）或（9）为准。先读 [准入审查](docs/11-readiness.md) 的最新有日期结论与 [正式交接](docs/12-handoff.md)，再按 [迁移与执行方式](docs/19-stable-v7-migration.md#2026-11-23-三种新版开发指令的共用入口) 核对当次 GitHub 基准、实际 Issue/PR、差异和对应提交的检查。
-- 一套 REQ/NFR/ADR/RISK/TEST/GATE/TASK 适用于全部执行方式。计划与依赖见 [09](docs/09-development-plan.md)，追踪见 [10](docs/10-traceability.md)，界面见 [05](docs/05-experience.md)，发布门槛见 [08](docs/08-release.md)。范围、任务编号、验收和授权不随执行环境切换。
-- 准备工作止于工程依据、Issues 路线及续接。正式开发另行启动，按有条件准入的限制选择可执行子范围。TASK-001 是原始启动里程碑。现行 TASK 入口见准入审查，切勿重跑已整合工作。
-- Issue 用于范围、依赖与验收追踪。同一 Issue 可跨会话、跨多个独立 PR 续接。并行检查现有实现、文件、接口和依赖；优先使用隔离分支、受保护的 PR、预期 head 或其他适用条件写入，并在每次写入后复核服务器结果。旧认领、签名轮次和历史引用仅作审计资料。
+- 新版（5）准备以 [工程索引](docs/INDEX.md) 和 [准备交接](docs/PREPARATION-HANDOVER.md) 为入口。开始开发前完整读取索引列明的核心文档和当前任务相关 ADR。新版（8）云端开发先读取并执行 [插件与 Skills 指南](docs/PLUGIN-SKILLS-GUIDE.md) 的适用工作路由。纯本地开发按其指令核实本地工具及验证环境，并沿用同一仓库的需求、任务及验收资料。
+- [开发进度](docs/DEVELOPMENT-PROGRESS.md) 是仓库内唯一正式开发进度汇总入口。以 [开发计划](docs/DEVELOPMENT-PLAN.md) 和 [Issues 登记](docs/ISSUES-REGISTRY.md) 选择可执行任务，先核对最新默认分支、实际 Issue/PR、差异、必要依赖和对应 SHA 的检查。以 [需求规格](docs/REQUIREMENTS-SPECIFICATION.md)、[追溯矩阵](docs/REQUIREMENTS-TRACEABILITY.md) 和 [Stable 验收](docs/STABLE-ACCEPTANCE.md) 保持原有编号和验收边界。
+- 准备阶段交付工程依据、任务规格、治理和交接。正式开发另行启动，并按当前证据和依赖选择工作范围。已有合并记录的阶段从现状继续。
+- 每项正式 Issue 使用独立工作分支及一个主要实现 PR，记录实现、验证、受影响文档及进度。同一 Issue 的历史阶段 PR 继续追溯，续接前核对是否已有可复用的工作 PR 及重叠范围。按 [工程治理](docs/ENGINEERING-GOVERNANCE.md) 执行受保护的 PR，并在写入后核对 GitHub 状态和精确 head。以下旧指令和认领记录供审计，现行规则以本节和当前 GitHub 保护为准。
 
 ## GitHub 文件读取与实体化授权边界（2026-11-22 现行补充）
 
@@ -14,10 +14,10 @@
 - **必须实际取得文件时**：先核验 GitHub 插件有无适用、合法且已授权的获取能力；插件能够读取文本不代表拥有平台附件实体化授权。不得构造不存在的工具接口、跳过平台确认，或将“已读取”误记为“已下载/已实体化”。
 - **GitHub MCP 补充路径**：插件确实不能满足必要操作时，优先使用 MCP 可直接返回的有效文本或结构化数据；已知会触发额外人工确认的附件实体化不得作为默认路径。平台未批准且无合法替代时仅将受影响步骤标记“受阻”，记录目标、权限原因与恢复条件；不要重复发起同一授权，也不要更换工具绕过拒绝。
 - **写入与验证独立**：文件写入前重新读取最新基准及目标 blob，按 GitHub 保护规则在独立分支和 PR 内执行最小变更；写入后核验 Git 提交、文件内容、PR 差异和适用 CI。不同会话允许继续相同 Issue，但不得依赖认领锁或覆盖其他会话改动；技能阅读、源码审查、CI 通过、Windows 实际验证与用户验收不得混记。
-- **交接事实的时点**：最新状态以实时 GitHub `main`、开放 PR/Issue、Actions 结果及 `docs/11-readiness.md` 的较新有日期审查为准；`docs/12-handoff.md` 历史快照不是当前全量 Stable 通过凭证，且正在开发的 PR #925 同时编辑该共享文件，续接时必须先核对实时差异再安全整合。设计仍以 `docs/05-experience.md` 为权威，产品验收依照正式 TEST/GATE 执行。
+- **交接事实的时点**：每轮以实时 GitHub `main`、开放 PR/Issue 和对应 SHA 检查为准，在 [开发进度](docs/DEVELOPMENT-PROGRESS.md) 保存汇总。编号文档留存历史证据。续接时先核对远端共享文件差异。
 
 
-## 2026-11-05 新版（4）/（7）界面专项接入（补充现行迁移）
+## 2026-11-05 旧版（4）/（7）界面专项历史记录
 
 - 新提交的新版（4）/（7）相较仓库 2026-11-02 已完成的迁移，增加 **Impeccable Web** 作为适用 UI/UX 设计与体验质量专项。GitHub 插件（远端操作首选）、GitHub MCP（必要补充）、Superpowers（开发和验证流程）、ECC Web（技术专项）原有职责不变；Impeccable Web 只在实际界面任务中参与源码/视觉/交互分析，不独立取得仓库写入或真实 Windows 运行权限。
 - 现有 Electron/TypeScript GUI 源码位于 `app/ui/index.html`、`app/ui/index.ts`；涉及主进程/预加载器的改动须维持 `app/main/index.ts`、`app/preload/index.ts` 的权限隔离。优先继承 `docs/05-experience.md` 与已有代码/TEST/GATE，不把缺少 `PRODUCT.md`、`DESIGN.md` 判为必须重建界面的理由。
@@ -26,7 +26,7 @@
 - 本补充仅落实最新版指令中的 UI/UX 协作与资料续接，不撤销以下 2026-11-02 **无 Issue 独占锁**规则，不改变已批准 REQ/NFR/ADR/RISK/TEST/GATE/TASK、分支与 PR/Required Checks、EXE + 真 ZIP 或最终集中人工验证要求。迁移依据见 `docs/19-stable-v7-migration.md`。
 
 
-## 2026-11-02 现行新版（4）/（7）无 Issue 独占锁迁移（优先于以下旧协调流程）
+## 2026-11-02 旧版（4）/（7）无 Issue 独占锁迁移记录
 
 - 用户已指定新版（4）与新版（7）作为今后的执行规则。历史（4）有条件准入和已有产品代码仍有效，不重建 TASK/REQ/TEST/GATE，不回退已合并功能，也不把历史治理实验证据标记为失败。
 - **当前不要求 Issue 独占认领、轮次所有权、签名释放、原子再认领或 `HANDOFF_BLOCKED` 作为产品开发准入条件。** 单个 Issue 可以由多个对话按真实独立工作范围开发；若目标文件、共享接口或依赖发生冲突，必须暂停对应写入并协调差异，不得覆盖竞争提交。
@@ -37,16 +37,16 @@
 
 
 ## 项目权威资料顺序
-用户本次明确批准的目标与 docs/00-intake.md → docs/01-product.md、docs/02-requirements.md → docs/03-feasibility.md 和 docs/adr → docs/04-architecture.md、docs/05-experience.md → docs/06-security-risk.md → docs/07-testing.md → docs/08-release.md → docs/09-development-plan.md、docs/10-traceability.md → docs/11-readiness.md、docs/12-handoff.md。docs/13-predevelopment-admission.md 保存历史启动证据。Issue、PR、提交和 CI 的进度以现场 GitHub 为准。
+以用户本次明确批准的目标、[工程索引](docs/INDEX.md) 登记的核心文档和相关 ADR 为现行工程依据。编号文档保存已批准的实施细节及历史收据。Issue、PR、提交及检查以 GitHub 实际状态为准，汇总回写至 [开发进度](docs/DEVELOPMENT-PROGRESS.md)。
 
 ## 开发边界
-准备阶段只进行增量审计、必要工程文档与验证配置、Issues 整理和准入交接。后续获授权进入正式开发时，按 docs/11-readiness.md 的当前条件和 docs/09-development-plan.md 的真实依赖选择未完成的任务范围。PoC、开发候选、当前 Stable 验收和历史 Release 各按对应证据记录。
+准备阶段执行增量审计、必要工程文档与验证配置、Issues 整理和准入交接。后续获授权进入正式开发时，按 [准备交接](docs/PREPARATION-HANDOVER.md) 和 [开发计划](docs/DEVELOPMENT-PLAN.md) 选择未完成的任务范围。PoC、开发候选、当前 Stable 验收和历史 Release 各按对应证据记录。
 
 ## 代码规则
 ADR-001 已有条件决定 TASK-001 可使用 Electron+TypeScript 作为首期技术骨架；未来扩大支持范围或更改框架时必须以兼容实证和新 ADR 复审。按失败测试→最小实现→回归/安全测试→代码复审开发。所有安全敏感接口要求结构化输入、资源归属、限时/取消与不泄密错误；脚本源文件修改以最小范围并留版本。
 
 ## 任务续接方式
-新会话先读取默认分支、相关开发分支、全部 Open PR、Issues、CI、最新 SHA、官方资料过时情况及 11-readiness；不得无条件重新造一套文档。优先解决真正阻断，不以任务/提交数量评价完成。
+新会话先读取默认分支、相关开发分支、全部开放 PR、Issues、精确 SHA 检查、[开发进度](docs/DEVELOPMENT-PROGRESS.md) 及 [任务登记](docs/ISSUES-REGISTRY.md)。按已确认的依赖、风险及保留的历史结果选择可续接任务。
 
 ## Git 流程
 复用主集成流，避免每个细小文档变更单独 PR；遵守可确认的仓库分支保护，禁止强推、删除未知文件或未获授权直接合并。每次提交关联 REQ/TASK/TEST 和实际证据，失败如实记录。
@@ -64,7 +64,7 @@ Actions 使用最小 token 权限、锁定第三方依赖、控制外部 PR 权�
 不得将其他格式重命名为 ZIP，不得把 GitHub Actions 外层工件 ZIP 冒充便携产品 ZIP；不得伪造许可证、跑测记录、构建产物、下载链接或已通过的准入结论；不得扩展到无关产品或擅自自动发布。
 
 ## 交接更新规则
-任何批准的需求/架构变更按影响范围同步更新 02/ADR/04/07/08/09/10/11/12/13；进度只依据实际提交和检查记录；最终 RELEASE 需所有 GATE 获验证。
+任何批准的需求、架构及任务变更，依 [工程索引](docs/INDEX.md) 更新对应权威资料，以真实提交和检查结果维护 [开发进度](docs/DEVELOPMENT-PROGRESS.md) 及 [需求追溯](docs/REQUIREMENTS-TRACEABILITY.md)。正式发布须满足 [Stable 验收](docs/STABLE-ACCEPTANCE.md) 的所有适用门禁。
 
 ## 首选管理器与真实验收（I-011）
 首选及 Stable 必测管理器为 Tampermonkey；Violentmonkey CI 仅是参考技术 PoC，不得替代 Tampermonkey 的 TEST-017/018、TASK-007 与 GATE-004/005。用户 Chrome 上已存在 Tampermonkey 的只读身份/权限预检，不等于真实脚本注入、GM API 或业务断言成功。必须逐层确认合法授权的管理器与版本、脚本安装/执行、GM API 实际调用、业务场景和回滚结果，并保留证据；无法测试就明示受阻，不能把检查标记为 VERIFIED。不得变更用户已安装脚本或扩展权限，除非有明确授权。决策见 ADR-005。
@@ -72,12 +72,12 @@ Actions 使用最小 token 权限、锁定第三方依赖、控制外部 PR 权�
 ## 正式发行格式决定
 2026-10-18 用户明确将原便携 RAR 改为 **ZIP**，以 I-010 与 ADR-004 为现行决策。正式产物为 EXE 安装版 + ZIP 便携版；历史 RAR PoC 可追溯但不属于当前 Stable 发布门槛。REQ-028/TEST-028/TASK-020/GATE-009/011 编号不变。
 
-## 新版（4）→（7）Issue 驱动开发迁移与持续执行（2026-10-29）
+## 旧版（4）→（7）Issue 驱动开发迁移记录（2026-10-29）
 
 - 本仓库已从旧版（4）的有条件准入进入持续（7）开发；新版（4）不要求重新初始化、重新批准已经确认的需求、重启 TASK-001、重新编号历史 TASK，或把已合并 PR 反向变成虚假的新 Issues。迁移基准与事实快照见 `docs/15-issue-driven-stable-bridge.md`。
 - `docs/09-development-plan.md` 的 TASK-001..021 是正式工程任务编号；GitHub `#N` 是 Issues/PR 独立编号，二者不可互换。开发前核对 `TASK ↔ REQ/NFR ↔ TEST/GATE ↔ Issue ↔ PR/commit ↔ CI`，与 `docs/10-traceability.md`、`docs/14-stable-work-register.md` 一致；原有工程文档及 ADR 仍为产品、质量和授权权威。
 - 优先续接已有 Open PR 和相应 Issue；无可用 PR 时选择依赖已满足的已批准 TASK；必要时先检查重复、创建范围明确且可验收的 Issue。远期/未定事项保留正式计划，不以 Issue 数量代替覆盖程度。Issue 未创建不使已批准 TASK 自动失效；该 TASK 执行前按实际规则建立/关联追踪。
-- 任务与 Issues 的最近核验见 [准入审查](docs/11-readiness.md#2026-11-23-新版4准备标准增量核验)。TASK-013 的在制入口是 #857 及其开放 PR #925；#440 追踪历史 AST Worker 故障。#215、#480 也按其历史缺陷范围解释，正式验收依据对应 TEST/GATE。
+- 2026-11-23 的任务与 Issue 快照见 [历史准入审查](docs/11-readiness.md#2026-11-23-新版4准备标准增量核验)。TASK-013 的任务入口为 #857，历史 #925、#440 及其后工作以实际 PR、Issue 和正式追溯为准。#215、#480 按其历史缺陷范围解释。
 - 每个代码 PR 记录 TASK、对应 Issue（如有）、相关 REQ/NFR、TEST/GATE、目标 SHA、真实测试证据、剩余阻断及准确目标分支；无需代码变更的验收工作不强造 PR。仅当整个 Issue 的验收已满足且 GitHub 自动关闭条件适用时，使用 `Fixes #N` / `Closes #N`；否则使用 `Refs #N` 并保留 Open。已合并 PR 不自动等于任务完成、Stage 通过或 Stable 发布。
 - 已确认的 Issue #215/#440/#480 均属独立间歇性故障，必须保留失败证据；单次绿色重跑不等于根因修复。开发过程中新增故障先查重复；保留原有安全边界，不提高超时/跳过测试/伪造管理器证据以让 CI 变绿。
 - 每次开发会话结束同步核验最新 main SHA、Issues/PR、实际提交与 Checks，并**按影响范围**更新 09/10/12/14 及其权威证据；不重新覆盖历史记录。原有 `docs/11-readiness.md` 与 `docs/13-predevelopment-admission.md` 的准入结论是当时的历史阶段结论，不是最新代码的 Stable 质量认证。
