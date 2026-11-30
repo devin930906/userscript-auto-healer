@@ -34,7 +34,7 @@ Userscript Auto Healer。
 
 ### 准备工作 PR
 
-从 [准备分支的 PR 查询](https://github.com/devin930906/userscript-auto-healer/pulls?q=is%3Apr+head%3Adocs%2Fpreparation-standard-v5-20261130) 核实真实编号、head、base、检查和合并状态。
+[准备 PR #981](https://github.com/devin930906/userscript-auto-healer/pull/981)。以 GitHub 上的 head、base、检查和合并事件核实实际准备基线。
 
 ### 项目目标与范围基线
 

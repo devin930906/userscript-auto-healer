@@ -96,7 +96,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 ### 当前分支及未合并 PR
 
-初始快照的默认分支是 `main`，GitHub 查询无任何开放产品 PR。准备分支为 `docs/preparation-standard-v5-20261130`。以 [此分支的 GitHub PR 查询](https://github.com/devin930906/userscript-auto-healer/pulls?q=is%3Apr+head%3Adocs%2Fpreparation-standard-v5-20261130) 读取实际审查状态。开工前重新检查同范围分支和路径差异。
+初始快照的默认分支是 `main`，GitHub 查询无任何开放产品 PR。准备分支为 `docs/preparation-standard-v5-20261130`。以 [准备 PR #981](https://github.com/devin930906/userscript-auto-healer/pull/981) 读取实际审查和合并状态。开工前重新检查同范围分支和路径差异。
 
 ### 已知风险与待决策事项
 
