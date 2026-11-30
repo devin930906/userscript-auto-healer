@@ -3,8 +3,8 @@
 - 文档名称：工程文档索引
 - 文档编号：DOC-01
 - 文档职责：规定工程阅读顺序、现行权威位置及历史资料查阅方式。
-- 当前版本：1.0
-- 状态：待审查
+- 当前版本：1.1
+- 状态：已确认
 - 最后更新日期：2026-11-30
 - 适用范围：devin930906/userscript-auto-healer 的新版（5）准备及后续开发。
 - 权威资料来源：新版（5）的固定文档目录、现有仓库资料及实际 GitHub 状态。
@@ -38,17 +38,13 @@
 | 20 | [PREPARATION-HANDOVER.md](PREPARATION-HANDOVER.md) | 新版（5）准备审查与开发交接 |
 | 21 | [adr/README.md](adr/README.md) | 已存在架构决策的索引、状态和适用范围 |
 
-核心文件自身记录版本和维护状态。下表的编号文档保留已经形成的完整明细和历史证据。更新规范或证据时，应更新对应核心文档并同步其明确引用的详细记录，按 SHA 和日期辨别历史结论。
+每个核心文件维护一个现行职责。文档状态记录其工程用途，产品和验收状态按实际证据记录。需求、风险、测试、任务和门禁的逐项契约均在上表的对应文件，可直接使用。
 
-| 专项资料 | 用途及权威事实 | 关联范围与维护条件 |
+| 位置 | 用途 | 使用方式 |
 | --- | --- | --- |
-| [原始产品需求](original-product-requirements.txt)、[需求校准](product-rebaseline.md)、[00 需求受理](00-intake.md)、[01 产品](01-product.md)、[02 需求](02-requirements.md) | 保存原文、澄清决定、REQ/NFR 详细规格与历史输入 | REQ/NFR、I-010/I-011。仅随已确认的新依据更新 |
-| [03 可行性](03-feasibility.md)、[04 架构](04-architecture.md)、[05 体验](05-experience.md)、[06 安全风险](06-security-risk.md) | 技术对照、模块关系、交互和风险详情 | ADR、RISK。仅随已批准变化与验证证据更新 |
-| [07 测试](07-testing.md)、[08 发布](08-release.md)、[真实浏览器验证](evidence/2026-10-18-tampermonkey-live-browser-qa.md) | TEST 和 GATE 定义、历史运行证据、构件与用户环境边界 | TEST/GATE。新增证据须带 SHA、条件和实际结果 |
-| [09 开发计划](09-development-plan.md)、[10 追溯](10-traceability.md)、[11 准入](11-readiness.md)、[12 交接](12-handoff.md)、[13 准入实测](13-predevelopment-admission.md)、[14 工作记录](14-stable-work-register.md) | 已批准任务明细、历史关联矩阵、PoC、交接记录及分阶段收据 | TASK、REQ、TEST/GATE。新增证据由对应核心入口引用，既有时间线供追溯 |
-| [15 Issue 迁移](15-issue-driven-stable-bridge.md)、[19 旧版开发迁移](19-stable-v7-migration.md) | 旧准备与开发指令迁移、历史任务和 PR 对账 | 工程治理。旧版启动路径按此索引追溯 |
-| [16 历史认领](16-cross-session-issue-claims.md)、[17 治理恢复](17-owner-authorized-governance-recovery.md)、[18 轮次协调](18-claim-round-coordination.md)、[18 生产治理](18-production-coordination-gates.md) | 认领、历史恢复和协调工具规则的审计记录 | 历史治理。现行 PR 要求查工程治理、已生效的 GitHub 规则和实时检查 |
-| [Chrome++ 实施记录](superpowers/plans/2026-11-13-chrome-plus-plus-support.md) | 已有 Chrome++ 需求拆解、实现和验证计划 | REQ-006..009/TASK-005。只在同一授权范围内引用 |
+| [架构决策](adr/README.md) | ADR-001..005 与后续独立决策 | 根据当前变更范围和批准状态阅读 |
+| [验证证据](evidence/) | 有日期、环境与任务范围的独立验证收据 | 按实际 SHA、授权与覆盖条件核对 |
+| [历史归档及旧路径映射](archive/README.md) | 编号资料、需求原文、阶段证据、旧治理记录和实施计划 | 回查既有决策与证据。现行条款维护在上表对应文件 |
 
 ## 未决事项
 

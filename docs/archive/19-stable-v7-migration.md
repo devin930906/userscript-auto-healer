@@ -1,6 +1,6 @@
 # 2026-11-02 新版（4）/（7）Stable 指令迁移与开发交接
 
-> 本页记录旧版指令迁移。新版（5）准备及后续开发入口见 [工程索引](INDEX.md) 和 [准备交接](PREPARATION-HANDOVER.md)。
+> 本页记录旧版指令迁移。新版（5）准备及后续开发入口见 [工程索引](../INDEX.md) 和 [准备交接](../PREPARATION-HANDOVER.md)。
 
 > 目标仓库：https://github.com/devin930906/userscript-auto-healer。本文件是当前执行规则与实证迁移记录；每次新对话须重新核实 GitHub 远端状态，不得以本文件的历史 SHA 冒充当前 HEAD。
 
@@ -59,7 +59,7 @@ PR #602 是治理迁移，不是产品代码功能完成。新 PR 文件冲突�
 
 ## 2026-11-23 三种新版开发指令的共用入口
 
-准备基准以 [准入审查的最新有日期结论](11-readiness.md#2026-11-23-新版4准备标准增量核验) 为准，历史迁移记录仍可追溯。三种方式共用 [产品需求](02-requirements.md)、[架构](04-architecture.md)、[界面规范](05-experience.md)、[测试](07-testing.md)、[发布标准](08-release.md)、[开发计划](09-development-plan.md)、[追踪矩阵](10-traceability.md) 与 [交接](12-handoff.md)。
+准备基准以 [准入审查的最新有日期结论](https://github.com/devin930906/userscript-auto-healer/blob/d993d7e52f9a3740ac8d81bf4f94b67f4ab63e8d/docs/11-readiness.md#2026-11-23-新版4准备标准增量核验) 为准，历史迁移记录仍可追溯。三种方式共用 [产品需求](02-requirements.md)、[架构](04-architecture.md)、[界面规范](05-experience.md)、[测试](07-testing.md)、[发布标准](08-release.md)、[开发计划](09-development-plan.md)、[追踪矩阵](10-traceability.md) 与 [交接](12-handoff.md)。
 
 | 指令 | 工作环境与验证入口 |
 |---|---|

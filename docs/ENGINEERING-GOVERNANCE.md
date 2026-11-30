@@ -3,12 +3,12 @@
 - 文档名称：工程治理与协作规则
 - 文档编号：DOC-13
 - 文档职责：维护本项目开发、分支、Issue、PR、代码审查、验证、文档和远端写入规则。
-- 当前版本：1.0
-- 状态：待审查
+- 当前版本：1.1
+- 状态：已确认
 - 最后更新日期：2026-11-30
 - 适用范围：GitHub 仓库 devin930906/userscript-auto-healer 的云端和本地持续开发。
-- 权威资料来源：本次核对的 GitHub main、适用于 main 的 Ruleset、仓库默认分支 workflow、项目现行 AGENTS.md 及 docs/19-stable-v7-migration.md。
-- 关联文档：[AGENTS.md](../AGENTS.md)、[文档索引](INDEX.md)、[工程计划](DEVELOPMENT-PLAN.md)、[任务追溯](REQUIREMENTS-TRACEABILITY.md)、[项目开发计划](09-development-plan.md)、[需求追踪矩阵](10-traceability.md)、[当前准入审查](11-readiness.md)、[开发交接](12-handoff.md)、[新版指令迁移记录](19-stable-v7-migration.md)、[插件与 Skills 指南](PLUGIN-SKILLS-GUIDE.md)。
+- 权威资料来源：本次核对的 GitHub main、适用于 main 的 Ruleset、仓库默认分支 workflow、项目现行 AGENTS.md 及 docs/PREPARATION-HANDOVER.md。
+- 关联文档：[AGENTS.md](../AGENTS.md)、[文档索引](INDEX.md)、[开发计划](DEVELOPMENT-PLAN.md)、[需求追溯](REQUIREMENTS-TRACEABILITY.md)、[准备交接](PREPARATION-HANDOVER.md)、[插件与 Skills 指南](PLUGIN-SKILLS-GUIDE.md)。
 
 ## 正式正文
 
@@ -16,7 +16,7 @@
 
 - 本文与根目录 [AGENTS.md](../AGENTS.md) 一同规定仓库级工程协作。功能、架构、测试、风险、发布与任务范围由各自的正式文档及其关联编号确定。本地或云端开发方式不改变已经批准的 REQ、NFR、ADR、RISK、TEST、GATE 和 TASK。
 - 开发启动时先读取目标分支的最新 `README.md`、`AGENTS.md` 和 [文档索引](INDEX.md)，并按索引顺序读取适用的正式核心文档和相关 ADR。任务选择、追踪、当前进度及交接以 [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md)、[REQUIREMENTS-TRACEABILITY.md](REQUIREMENTS-TRACEABILITY.md)、[ISSUES-REGISTRY.md](ISSUES-REGISTRY.md)、[DEVELOPMENT-PROGRESS.md](DEVELOPMENT-PROGRESS.md)、[PREPARATION-HANDOVER.md](PREPARATION-HANDOVER.md) 为主要入口。
-- 原有 `docs/09-development-plan.md`、`docs/10-traceability.md`、`docs/11-readiness.md`、`docs/12-handoff.md` 和 `docs/14-stable-work-register.md` 保留既有详细计划、历史审查和交接证据。阅读索引列出的适用历史依据时按时间与 SHA 核验，不将这些旧文件当作新版核心资料的主要入口。
+- 详细的现行计划、追溯、进度和交接在本节的新版文件维护。[历史归档](archive/README.md) 保存前期证据，按记录时间和 SHA 核实。
 - 需要云端插件分工时读取 [PLUGIN-SKILLS-GUIDE.md](PLUGIN-SKILLS-GUIDE.md)。纯本地（13）按该独立指令提供的工具路由执行。两种环境仍使用本仓库相同的需求、任务和验收依据。
 - 通过 `TASK-NNN` 标识内部开发任务，通过 GitHub `#N` 标识 Issue。开始前核对二者与 REQ/NFR、TEST/GATE、当前 PR、提交及适用检查之间的实际映射。不得按标题推测等价关系。
 - 日期、状态、SHA、Issue/PR、检查结果、分支及发布内容均以实时仓库对象为准。历史交接、Actions 记录和迁移说明只证明其对应时间与范围。
@@ -27,7 +27,7 @@
 - 继续开发前读取全部开放 PR 和相关 Issue，检查开放 PR 的 head/base SHA、文件差异、审查线程、检查状态，以及同任务已有分支和未整合提交。每个正式开发 Issue 对应一个主要实现 PR，在该 PR 中完成任务实现、测试、必要文档和进度更新；优先复用已有有效工作 PR，避免为同一 Issue 拆建重复的主实现 PR。
 - Issue 是范围、依赖和验收的追踪入口，不是独占工作锁。同一 Issue 的授权贡献者可在同一个主要实现 PR 所属工作线上推进经核实互不冲突的子范围；提交前检查共享文件、接口、依赖及其他开放 PR。不得另建独占认领、签名持有、轮次释放或 `HANDOFF_BLOCKED` 门槛。发生冲突时暂停对应写入并先比较远端状态。
 - 已经存在的同一 Issue 历史阶段 PR 和 sub-PR 保留，继续用于说明分阶段成果和完整时间线；不得删除、改写或错误归并其历史证据。这个历史记录不构成新版下每项新开发任务继续拆分主实现 PR 的惯例。必要时对历史未完成任务先核实哪个 PR 是可复用的当前工作入口。
-- 历史 `work/issue-*`、`coord/issue-*`、`docs/16` 至 `docs/18`、旧治理 Issues、脚本和工作流保留为可追溯资料。它们不单独决定当前开发准入或产品验收。迁移依据见 [新版指令迁移记录](19-stable-v7-migration.md)。
+- 历史 `work/issue-*`、`coord/issue-*`、原有的认领与恢复文件、旧治理 Issues、脚本和工作流保留为可追溯资料。它们不单独决定当前开发准入或产品验收。迁移依据见 [旧认领与治理迁移记录](archive/19-stable-v7-migration.md)。
 - 不因准备文档迁移重建已存在的产品代码、Issue、PR、历史编号或需求。不得把局部 PR 合并、单项测试通过或候选包生成记录为整体任务或 Stable 完成。
 
 ### 3. 分支、提交与拉取请求
@@ -85,4 +85,4 @@
 
 | 日期 | 版本 | 变更 | 依据 |
 |---|---|---|---|
-| 2026-11-30 | 1.0 | 按新版（5）创建固定名称的工程治理文档，记录当前有效 PR/Required Check 规则并承接无 Issue 独占锁迁移。 | 2026-11-30 main 基准、Ruleset 26307718、`AGENTS.md`、`.github/workflows/governance-issue-merge-fence.yml`、`docs/19-stable-v7-migration.md`。 |
+| 2026-11-30 | 1.0 | 按新版（5）创建固定名称的工程治理文档，记录当前有效 PR/Required Check 规则并承接无 Issue 独占锁迁移。 | 2026-11-30 main 基准、Ruleset 26307718、`AGENTS.md`、`.github/workflows/governance-issue-merge-fence.yml`、`docs/PREPARATION-HANDOVER.md`。 |

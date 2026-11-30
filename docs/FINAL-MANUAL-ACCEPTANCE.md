@@ -3,8 +3,8 @@
 - 文档名称：最终人工验收清单
 - 文档编号：DOC-18
 - 文档职责：集中维护自动化、合成环境和源码审查无法替代的用户环境及正式发行验收。
-- 当前版本：1.0
-- 状态：待审查
+- 当前版本：1.1
+- 状态：已确认
 - 最后更新日期：2026-11-30
 - 适用范围：Stable 候选完成适用自动化检查后执行的最终人工验收。
 - 权威资料来源：[Stable 验收](STABLE-ACCEPTANCE.md)、[测试计划](TEST-QUALITY-PLAN.md)、[需求规格](REQUIREMENTS-SPECIFICATION.md)、[CI/CD 与 Release](CI-CD-RELEASE.md)。

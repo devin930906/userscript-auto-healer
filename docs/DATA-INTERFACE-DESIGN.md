@@ -3,11 +3,11 @@
 - 文档名称：数据与接口设计
 - 文档编号：DOC-07
 - 文档职责：定义脚本、场景、浏览器、诊断、候选、文件事务与历史数据契约
-- 当前版本：1.0
-- 状态：待审查
+- 当前版本：1.1
+- 状态：已确认
 - 最后更新日期：2026-11-30
 - 适用范围：桌面应用进程间、文件系统、Chrome/CDP 与可选 AI 服务交互
-- 权威资料来源：[数据与接口原契约](04-architecture.md)、[需求规格](02-requirements.md)、[现有类型与实现](../src)、[现有桌面边界](../app)
+- 权威资料来源：[数据与接口原契约](SYSTEM-ARCHITECTURE.md)、[需求规格](REQUIREMENTS-SPECIFICATION.md)、[现有类型与实现](../src)、[现有桌面边界](../app)
 - 关联文档：[架构](SYSTEM-ARCHITECTURE.md)、[用户体验](USER-EXPERIENCE.md)、[安全与风险](SECURITY-RISK.md)、[测试计划](TEST-QUALITY-PLAN.md)
 
 ## 正式正文
@@ -37,7 +37,7 @@
 
 ### 接口约束
 
-现有模块接口使用带类型结果与错误信息的契约。具体现有 `Result<T, Error>`、错误码、IPC 白名单、AbortSignal、timeout、幂等 operation ID 和参数字段以 `docs/04-architecture.md` 与代码为准。接口变更须更新适用代码类型、测试、需求映射和文档。
+现有模块接口使用带类型结果与错误信息的契约。具体现有 `Result<T, Error>`、错误码、IPC 白名单、AbortSignal、timeout、幂等 operation ID 和参数字段以 `docs/SYSTEM-ARCHITECTURE.md` 与代码为准。接口变更须更新适用代码类型、测试、需求映射和文档。
 
 任何新持久化字段须记录类型、必填性、默认值、校验、版本、数据来源、敏感级别、保留期限与恢复策略。当前没有依据要求新增远程数据库或任意网站数据采集。
 
@@ -48,6 +48,22 @@
 3. 写入中断时保留原始字节与操作日志，使恢复可识别已完成、未完成和未知步骤。
 4. 批次状态和每份脚本状态独立。取消之后不得报告该项成功，已完成单项不得被其他项结果覆盖。
 5. 重启后的历史和健康状态需按有效性规则标记，过期或缺少当前证据时返回未知。
+
+### 状态管理
+
+Task: QUEUED→PREFLIGHT→OBSERVING→DIAGNOSED→CANDIDATE→VALIDATING→VERIFIED / DETECTED_ONLY / FAILED / UNKNOWN / BLOCKED；验证成功后才可 STAGED→SAVED / EXPORTED。另有 CANCEL_REQUESTED→CANCELLED 和 RETRYABLE_FAILED。Health: UNTESTED / ELEMENT_FOUND_ONLY / RECOVERED_VERIFIED / BROKEN_VERIFIED / INDETERMINATE。每次记录 taskId、scriptHash、browserVersion、managerVersion、scenarioId、证据、时间、错误码；跨进程重启先校验操作日志防重复写入。
+
+### 接口契约
+
+所有服务使用 Result<T,Error> 类型并携带 error.code / retryable / safeMessage / evidenceRef，外部调用带 AbortSignal、超时策略及幂等 operationId。BrowserConfig: executablePath、userDataDir、remoteDebuggingPort(默认 9896)、bindAddress(127.0.0.1)；拒绝非本机调试监听。BrowserIdentity: 自有进程标识、真实二进制/数据目录、/json/version、页面目标、关联会话；未能绑定归属拒绝执行。ManagerReadiness: manager/version/enabled/scriptStored/scriptEnabled/permissions/userScriptsConsent/userScriptsApiAvailable/loaderRegistered/siteAccessGranted/matchEffective/runAtObserved/actualInjectionEvidence/gmAssertions/preconditions。**扩展 Worker 已注册、扩展存储内脚本 enabled=1、browser.userScripts.getScripts() 有 loader 记录均只是必要条件，不可代替目标网页的实际执行与业务断言。**Patch: fromHash、diff、allowedScope、riskFlags、verificationRefs。TestEvidence: scriptHash、真实扩展/浏览器版本、目标 URL、场景/动作/断言、时间、结果，证据不足不可 VERIFIED。VersionRecord: beforeHash/afterHash/backupPath/operationId/rollbackResult。
+
+### 数据设计
+
+初版拟采用仅本地存储：脚本源文件和备份原字节独立保存，元数据/任务事件/状态可选 JSON+append-only journal 或 SQLite（由写入 PoC 决定），实体 Script / Scenario / Task / Evidence / Patch / Backup / HealthEvent / CredentialReference；不把密钥或登录 cookie 复制到通用存储；变更 schema 应具备版本/迁移/回退。
+
+### 配置设计
+
+chrome.executablePath(需用户指定)；chrome.userDataDir(授权的非默认目录)；chrome.port=9896；chrome.bindAddress=127.0.0.1；repair.mode=local-first；repair.autoApply=false；ai.enabled=false；ai.baseUrl、ai.apiKeyReference、ai.model（用户自定义）；ai.maxRequests（需设置）；privacy.allowedOutboundFields=[]。所有路径规范化、检查目录占用和 symlink，敏感密钥受保护保存，配置迁移失败保留旧版本。
 
 ## 未决事项
 

@@ -13,13 +13,19 @@ from urllib.request import Request, urlopen
 
 REPO = "devin930906/userscript-auto-healer"
 BRANCH = "repair/governance-565-bootstrap-20261101"
+LEGACY_DOCUMENT_PATHS = frozenset({
+    "docs/16-cross-session-issue-claims.md",
+    "docs/archive/16-cross-session-issue-claims.md",
+})
+RECOVERY_RECORD_PATHS = frozenset({
+    "docs/17-owner-authorized-governance-recovery.md",
+    "docs/archive/17-owner-authorized-governance-recovery.md",
+})
 ALLOWED = frozenset({
     "AGENTS.md",
-    "docs/16-cross-session-issue-claims.md",
-    "docs/17-owner-authorized-governance-recovery.md",
     ".github/scripts/verify-governance-recovery.py",
     ".github/workflows/governance-recovery-guard.yml",
-})
+}) | LEGACY_DOCUMENT_PATHS | RECOVERY_RECORD_PATHS
 # Pin the immutable recovery starting inventory; fail if any historical ref moves.
 EXPECTED_REFS = {
     215: "05210b7b03819fff01baf1c8fb9b86b8f98100ac",
@@ -69,7 +75,7 @@ def validate_pr(pr, expected_head):
 def validate_paths(paths):
     if not paths or not set(paths).issubset(ALLOWED):
         raise RuntimeError("Unexpected or empty change scope; product code cannot enter repair PR")
-    if "docs/17-owner-authorized-governance-recovery.md" not in paths:
+    if not paths.intersection(RECOVERY_RECORD_PATHS):
         raise RuntimeError("Recovery decision record missing")
     if ".github/workflows/governance-recovery-guard.yml" not in paths:
         raise RuntimeError("Recovery guard itself missing")
@@ -94,6 +100,15 @@ def self_test():
     assert validate_pr(sample, "abc")
     assert validate_paths({
         "docs/17-owner-authorized-governance-recovery.md",
+        ".github/workflows/governance-recovery-guard.yml",
+    })
+    assert validate_paths({
+        "docs/archive/17-owner-authorized-governance-recovery.md",
+        ".github/workflows/governance-recovery-guard.yml",
+    })
+    assert validate_paths({
+        "docs/archive/16-cross-session-issue-claims.md",
+        "docs/archive/17-owner-authorized-governance-recovery.md",
         ".github/workflows/governance-recovery-guard.yml",
     })
     assert validate_refs(dict(EXPECTED_REFS))

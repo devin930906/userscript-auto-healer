@@ -3,8 +3,8 @@
 - 文档名称：开发进度
 - 文档编号：DOC-16
 - 文档职责：汇总当前阶段、完成度、证据、受阻任务和续接顺序。
-- 当前版本：1.0
-- 状态：待审查
+- 当前版本：1.1
+- 状态：已确认
 - 最后更新日期：2026-11-30
 - 适用范围：新版（5）工程准备及下一次 Stable 必要任务。
 - 权威资料来源：[任务登记](ISSUES-REGISTRY.md)、[开发计划](DEVELOPMENT-PLAN.md)、[测试质量计划](TEST-QUALITY-PLAN.md)、[Stable 验收](STABLE-ACCEPTANCE.md)及对应 GitHub 对象。
@@ -79,7 +79,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-008 | [#980](https://github.com/devin930906/userscript-auto-healer/issues/980) | 故障分类与日志 | 受阻 | 见任务明细 | 尚无最终验收 SHA | 需 TASK-007 真实管理器诊断源 | 2026-11-30 | [任务明细](09-development-plan.md) |
+| TASK-008 | [#980](https://github.com/devin930906/userscript-auto-healer/issues/980) | 故障分类与日志 | 受阻 | 见任务明细 | 尚无最终验收 SHA | 需 TASK-007 真实管理器诊断源 | 2026-11-30 | [任务明细](DEVELOPMENT-PLAN.md) |
 | TASK-009 | [#487](https://github.com/devin930906/userscript-auto-healer/issues/487) | 诊断至保守候选 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-008 的产品诊断证据 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-010 | [#488](https://github.com/devin930906/userscript-auto-healer/issues/488) | 自动验收门控 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需真实管理器及受控候选 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-011 | [#489](https://github.com/devin930906/userscript-auto-healer/issues/489) | 原件保护与恢复 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需通过 TASK-010 的可信门控 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
@@ -110,13 +110,14 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 
 - [PR #978 合并后 Windows Application Checks](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) 的产品基线为 `e7b4482efc976a818700896ad5b9d4978922d58a`，共 1,346 项，1,343 通过、0 失败、3 条件跳过，Windows Shell Smoke 通过。其后审查输入仅含 PR #979 的文档差异。
 - [Chrome 启动诊断](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) 在相同基线上记录受控样本通过，间歇性失败根因仍待重现。
-- [历史详细证据](07-testing.md)、[历史交接](12-handoff.md) 和 [既有工作收据](14-stable-work-register.md) 保存精确来源、失败和阶段范围。
+- [历史详细证据](archive/07-testing.md)、[历史交接](archive/12-handoff.md) 和 [既有工作收据](archive/14-stable-work-register.md) 提供原始证据、失败及阶段范围的固定提交入口。
 
 ### 完整进度变更记录
 
 | 日期 | 事件 | 基线及影响 |
 | --- | --- | --- |
 | 2026-11-30 | 建立新版（5）进度入口 | 以 f292818 为审查基准，登记 21 个原有任务及状态，正式开发分子 5、分母 21。历史工作、任务编号和原始失败证据向原文件追溯 |
+| 2026-11-30 | 整合新版核心文档 | 从已合并的准备基线归并现行条款，并建立 [历史归档](archive/README.md)。本次文档整理不计入产品任务完成数。 |
 
 ## 未决事项
 
