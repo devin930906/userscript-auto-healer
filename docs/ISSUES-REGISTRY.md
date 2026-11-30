@@ -46,4 +46,4 @@ TASK-001..004 和 TASK-006 的原有交付使用合并 PR 和对应验证登记�
 
 ## 变更记录
 
-2026-11-30 将已有 TASK、GitHub Issues、阶段 PR 及稳定版前置条件登记到新版（5）的固定入口。
+2026-11-30 复核 TASK、GitHub Issues、对应 PR 与 Stable 前置条件。

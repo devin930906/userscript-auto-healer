@@ -2,12 +2,12 @@
 
 - 文档名称：工程文档索引
 - 文档编号：DOC-01
-- 文档职责：规定工程阅读顺序、现行权威位置及历史资料查阅方式。
-- 当前版本：1.1
+- 文档职责：规定阅读顺序、文档权威关系、适用范围与维护条件。
+- 当前版本：1.2
 - 状态：已确认
 - 最后更新日期：2026-11-30
-- 适用范围：devin930906/userscript-auto-healer 的新版（5）准备及后续开发。
-- 权威资料来源：新版（5）的固定文档目录、现有仓库资料及实际 GitHub 状态。
+- 适用范围：devin930906/userscript-auto-healer 的工程准备与持续开发。
+- 权威资料来源：项目批准的工程文档结构、正式项目决策与实际 GitHub 状态。
 - 关联文档：[AGENTS.md](../AGENTS.md)、[README.md](../README.md)、[准备交接](PREPARATION-HANDOVER.md)
 
 ## 正式正文
@@ -17,7 +17,7 @@
 | 顺序 | 核心文档 | 权威字段与读取目的 |
 | --- | --- | --- |
 | 1 | [INDEX.md](INDEX.md) | 目录、文档职责和现行入口 |
-| 2 | [PROJECT-DEFINITION.md](PROJECT-DEFINITION.md) | 背景、需求原文入口、用户场景和成功条件 |
+| 2 | [PROJECT-DEFINITION.md](PROJECT-DEFINITION.md) | 背景、已核定的项目需求来源、用户场景和成功条件 |
 | 3 | [REQUIREMENTS-SPECIFICATION.md](REQUIREMENTS-SPECIFICATION.md) | REQ、FR、NFR 与行为、验收定义 |
 | 4 | [SCOPE-ROADMAP.md](SCOPE-ROADMAP.md) | 产品范围、阶段、排除项和里程碑 |
 | 5 | [TECHNICAL-RESEARCH.md](TECHNICAL-RESEARCH.md) | 技术选型、官方资料和已有 PoC 的证据范围 |
@@ -35,16 +35,19 @@
 | 17 | [REQUIREMENTS-TRACEABILITY.md](REQUIREMENTS-TRACEABILITY.md) | 需求至实现、任务、验证和发布证据的追踪 |
 | 18 | [FINAL-MANUAL-ACCEPTANCE.md](FINAL-MANUAL-ACCEPTANCE.md) | 集中人工验收清单、输入及通过标准 |
 | 19 | [STABLE-ACCEPTANCE.md](STABLE-ACCEPTANCE.md) | 当前 Stable 发布门禁、签署及发行证据 |
-| 20 | [PREPARATION-HANDOVER.md](PREPARATION-HANDOVER.md) | 新版（5）准备审查与开发交接 |
+| 20 | [PREPARATION-HANDOVER.md](PREPARATION-HANDOVER.md) | 准备审查与开发交接 |
 | 21 | [adr/README.md](adr/README.md) | 已存在架构决策的索引、状态和适用范围 |
 
-每个核心文件维护一个现行职责。文档状态记录其工程用途，产品和验收状态按实际证据记录。需求、风险、测试、任务和门禁的逐项契约均在上表的对应文件，可直接使用。
+上表核心文档当前状态均为「已确认」。各文件头部列明版本、适用范围、依据和关联文档，变更时同步更新本索引。产品和验收状态按实际证据记录。需求、风险、测试、任务和门禁的逐项契约均在上表的对应文件，可直接使用。
 
-| 位置 | 用途 | 使用方式 |
+### 扩展专项文档
+
+| 文档 | 用途与权威字段 | 关联需求和维护条件 |
 | --- | --- | --- |
-| [架构决策](adr/README.md) | ADR-001..005 与后续独立决策 | 根据当前变更范围和批准状态阅读 |
-| [验证证据](evidence/) | 有日期、环境与任务范围的独立验证收据 | 按实际 SHA、授权与覆盖条件核对 |
-| [历史归档及旧路径映射](archive/README.md) | 编号资料、需求原文、阶段证据、旧治理记录和实施计划 | 回查既有决策与证据。现行条款维护在上表对应文件 |
+| [授权管理器运行验证](evidence/2026-10-18-tampermonkey-live-browser-qa.md) | POC-02T-LIVE，限定样例的实际管理器运行、GM 与断言覆盖边界 | REQ-017/018、TEST-017/018。作为限定范围证据，正式支持范围以当前测试和收据为准。 |
+| [管理器观察与写入边界](evidence/2026-11-16-tampermonkey-browser-mcp-followup.md) | 只读诊断可见性及缺少验证授权时的停止条件 | REQ-017/018、TEST-017/018。相关只读工具或授权路径改变时复查。 |
+| [实际脚本诊断验证](evidence/2026-11-17-chatgpt-prompt-flow-1.0.51-mcp-acceptance.md) | 对应样例的诊断、实机执行与验收范围 | REQ-012/017/018、TASK-007。仅引用与对应场景、版本和权限匹配的观察。 |
+| [管理器清单准入](evidence/2026-11-17-tampermonkey-manager-inventory-readiness.md) | 管理器清单、Profile 身份及状态核对 | REQ-007/017、TEST-007/017。管理器版本、Profile 或诊断路径变化时复查。 |
 
 ## 未决事项
 
@@ -52,4 +55,4 @@
 
 ## 变更记录
 
-2026-11-30 建立新版（5）索引，登记新增权威入口与现存专项明细。
+2026-11-30 核对核心文档、ADR 与仍适用的专项验证依据。

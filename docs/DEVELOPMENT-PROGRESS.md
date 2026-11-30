@@ -3,10 +3,10 @@
 - 文档名称：开发进度
 - 文档编号：DOC-16
 - 文档职责：汇总当前阶段、完成度、证据、受阻任务和续接顺序。
-- 当前版本：1.1
+- 当前版本：1.2
 - 状态：已确认
 - 最后更新日期：2026-11-30
-- 适用范围：新版（5）工程准备及下一次 Stable 必要任务。
+- 适用范围：工程准备及下一次 Stable 必要任务。
 - 权威资料来源：[任务登记](ISSUES-REGISTRY.md)、[开发计划](DEVELOPMENT-PLAN.md)、[测试质量计划](TEST-QUALITY-PLAN.md)、[Stable 验收](STABLE-ACCEPTANCE.md)及对应 GitHub 对象。
 - 关联文档：[准备交接](PREPARATION-HANDOVER.md)、[追溯矩阵](REQUIREMENTS-TRACEABILITY.md)、[GitHub 开放 Issues](https://github.com/devin930906/userscript-auto-healer/issues?q=is%3Aissue+is%3Aopen)
 
@@ -14,11 +14,11 @@
 
 ### 项目身份与进度基线
 
-Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。本次迁移以 [main@f292818](https://github.com/devin930906/userscript-auto-healer/commit/f292818ac78f8c8d61491c920ca9e5db30acdce5) 为审查输入。续接时读取实时默认分支、全部开放 PR、Issues 以及精确 SHA 的检查结果。
+Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。本表核对以已合并的准备成果为基线。续接时读实时默认分支、全部开放 PR、Issues 与精确 SHA 的检查结果。
 
 ### 当前版本与开发阶段
 
-`package.json` 版本为 `1.1.3`，GitHub 最新正式发行 [v1.1.3](https://github.com/devin930906/userscript-auto-healer/releases/tag/v1.1.3) 来自早期提交。下一次 Stable 版本号尚未锁定。当前轮属于既有仓库的新版（5）准备迁移，跨阶段产品实现和真实验收按各自任务续接。
+`package.json` 版本为 `1.1.3`，GitHub 最新正式发行 [v1.1.3](https://github.com/devin930906/userscript-auto-healer/releases/tag/v1.1.3) 来自早期提交。下一次 Stable 版本号尚未锁定。当前基线的产品实现和真实验收按各自任务持续维护。
 
 ### 前期准备完成度
 
@@ -64,7 +64,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 ### 正在处理的任务
 
-产品任务无开放工作 PR。TASK-013 的上一阶段在 PR #978 已整合，剩余工作按下表及依赖继续登记。准备迁移自身不计入产品 TASK 数。
+产品任务无开放工作 PR。TASK-013 的上一阶段在 PR #978 已整合，剩余工作按下表及依赖继续登记。准备工作不计入产品 TASK 数。
 
 ### 尚未开始的任务
 
@@ -73,7 +73,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 待执行 | [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | `e7b4482efc976a818700896ad5b9d4978922d58a`（现有诊断基线） | 间歇复现、根因及修复验证尚未具备 | 2026-11-30 | [Windows 受控诊断](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) |
-| TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 待验证 | [交接 #979](https://github.com/devin930906/userscript-auto-healer/pull/979) | `aae9201ca1e1d54c233ff0f5cbc7b73fd922ad93`（诊断分支） | 真实脚本、已获授权 Profile、GM 和业务结果待验证 | 2026-11-30 | [历史诊断证据](https://github.com/devin930906/userscript-auto-healer/actions/runs/45965019514) |
+| TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 待验证 | [交接 #979](https://github.com/devin930906/userscript-auto-healer/pull/979) | `aae9201ca1e1d54c233ff0f5cbc7b73fd922ad93`（诊断分支） | 隔离 Runner 管理器夹具已有证据，实际用户脚本和业务仍待验证 | 2026-11-30 | [历史诊断证据](https://github.com/devin930906/userscript-auto-healer/actions/runs/45965019514) |
 
 ### 受阻与失败任务
 
@@ -84,7 +84,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 | TASK-010 | [#488](https://github.com/devin930906/userscript-auto-healer/issues/488) | 自动验收门控 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需真实管理器及受控候选 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-011 | [#489](https://github.com/devin930906/userscript-auto-healer/issues/489) | 原件保护与恢复 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需通过 TASK-010 的可信门控 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-012 | [#603](https://github.com/devin930906/userscript-auto-healer/issues/603) | 导出与管理器版本状态 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需完成 TASK-007、TASK-011 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
-| TASK-013 | [#857](https://github.com/devin930906/userscript-auto-healer/issues/857) | 批量处理与恢复 | 受阻 | [#978](https://github.com/devin930906/userscript-auto-healer/pull/978) | `e7b4482efc976a818700896ad5b9d4978922d58a` | 阶段恢复契约整合，完整编排、恢复和真实验收依赖 TASK-008..012 | 2026-11-30 | [阶段验证](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) |
+| TASK-013 | [#857](https://github.com/devin930906/userscript-auto-healer/issues/857) | 批量处理与恢复 | 受阻 | [#978](https://github.com/devin930906/userscript-auto-healer/pull/978) | `e7b4482efc976a818700896ad5b9d4978922d58a` | [PR #960](https://github.com/devin930906/userscript-auto-healer/pull/960) 整合只读导入调度与 AST 检查点；相关动态、真实管理器、授权修复及完整恢复仍须验收，依赖 TASK-008..012 | 2026-11-30 | [阶段验证](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) |
 | TASK-014 | [#604](https://github.com/devin930906/userscript-auto-healer/issues/604) | 可选 AI 网关 | 受阻 | [#893](https://github.com/devin930906/userscript-auto-healer/pull/893) | 见对应 PR | 需 TASK-009、TASK-013 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-015 | [#605](https://github.com/devin930906/userscript-auto-healer/issues/605) | 健康监控和历史 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-010、TASK-013 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-016 | [#606](https://github.com/devin930906/userscript-auto-healer/issues/606) | 多脚本兼容及恢复 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需已验收修复、验证和监控证据 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
@@ -110,14 +110,13 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 
 - [PR #978 合并后 Windows Application Checks](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) 的产品基线为 `e7b4482efc976a818700896ad5b9d4978922d58a`，共 1,346 项，1,343 通过、0 失败、3 条件跳过，Windows Shell Smoke 通过。其后审查输入仅含 PR #979 的文档差异。
 - [Chrome 启动诊断](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) 在相同基线上记录受控样本通过，间歇性失败根因仍待重现。
-- [历史详细证据](archive/07-testing.md)、[历史交接](archive/12-handoff.md) 和 [既有工作收据](archive/14-stable-work-register.md) 提供原始证据、失败及阶段范围的固定提交入口。
+- 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录
 
 | 日期 | 事件 | 基线及影响 |
 | --- | --- | --- |
-| 2026-11-30 | 建立新版（5）进度入口 | 以 f292818 为审查基准，登记 21 个原有任务及状态，正式开发分子 5、分母 21。历史工作、任务编号和原始失败证据向原文件追溯 |
-| 2026-11-30 | 整合新版核心文档 | 从已合并的准备基线归并现行条款，并建立 [历史归档](archive/README.md)。本次文档整理不计入产品任务完成数。 |
+| 2026-11-30 | 核对工程基线与进度 | 21 项必要任务中有 5 项满足各自工程交付范围；按正式证据保留进度与待验证状态。 |
 
 ## 未决事项
 
@@ -125,4 +124,4 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 
 ## 变更记录
 
-2026-11-30 建立新版（5）固定 18 分区及必要任务计数口径。
+2026-11-30 核对固定 18 个分区及必要任务计数口径。
