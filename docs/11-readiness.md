@@ -1,5 +1,7 @@
 # 开发前最终准入审查
 
+> 新版（5）的准备验收与进入条件见 [准备交接](PREPARATION-HANDOVER.md)。本页保留先前阶段的准入审查和 PoC 证据。
+
 > **2026-11-23 现行结论：有条件准入。** 新版（7）、（8）、（9）共用同一准入结论和任务路线。获授权继续开发时，先核验 TASK-013 / [Issue #857](https://github.com/devin930906/userscript-auto-healer/issues/857) 与开放 [PR #925](https://github.com/devin930906/userscript-auto-healer/pull/925) 的最新差异和检查。可先做适用且依赖满足的独立范围。具体准入依据、14 个开放 Issues 快照和剩余验收见 [本轮增量核验](#2026-11-23-新版4准备标准增量核验)。以下有日期记录按各自基准解释。
 
 > **2026-11-22 准备增量再核验（以上一轮已合并修订为起点）**：从 GitHub 重新读取确认当前 `main@3b0556ec76d08a8c8c0dc9377ad0adf605cc88f2`，文档 PR [#932](https://github.com/devin930906/userscript-auto-healer/pull/932) 已合并，`docs/02-requirements.md` 保留连续 28 项 REQ 且依赖图无环，`docs/08-release.md` 的 GATE-001..011 均明确为未完成。该合并意外触发 Issue [#857](https://github.com/devin930906/userscript-auto-healer/issues/857) 自动关闭，已按未满足的 TASK-013/TEST-022 验收恢复为 Open 并附原因；产品 PR [#925](https://github.com/devin930906/userscript-auto-healer/pull/925) 仍在 Open，本次不触碰其文件或将其成果视为已合并。旧版必需检查 `Issue coordination / stale round fence` 当前实际由可信基准脚本核对 PR SHA/文件冲突，并**不要求 Issue 独占认领**；具体行为由 `.github/scripts/issue-merge-fence.py` 与规则集 #26307718 提供证据。此次仅校准 `docs/05-experience.md` 对现有 `app/ui/index.css` 的源码事实，未进行真实 UI 渲染、Windows/Chrome/Tampermonkey 实测或新的产品构建；仍按原“有条件准入”与全部 Stable GATE 的阻断条件续接。

@@ -1,5 +1,7 @@
 # 发布策略与最终 Stable 门槛
 
+> 现行发布门禁与执行入口见 [Stable 验收](STABLE-ACCEPTANCE.md) 和 [CI/CD 与发布](CI-CD-RELEASE.md)。本页保存既有发布契约和各历史提交的收据。
+
 > 状态（2026-11-16，候选构建记录）：PR #886 产品代码合并点 7c02f828ba781677629634b0947c7e729b1c170b；main@eeeac2ecaa2e7188a38d6be03d534032eb86bba7 是 PR #888 后的 docs-only 更新。候选 run #43828261977 在该 docs-only 更新前由 main@d647003f391f9c350e6efb94a3924f604bd80ead 构建。package.json 版本仍为 1.1.3；最近正式 Release v1.1.3 基于旧提交 e0753cc6624a689f3d62cb721dae8f8d05d0d1c2，不是本轮 rebaseline 验收。
 >
 > Windows Candidate EXE/ZIP [#43828261977](https://github.com/devin930906/userscript-auto-healer/actions/runs/43828261977) 以构建时 main@d647003f391f9c350e6efb94a3924f604bd80ead 成功完成；后续 docs-only PR #888 将 main 推进到 eeeac2ecaa2e7188a38d6be03d534032eb86bba7，不含产品代码变化。候选工件不代表 Stable GATE 或最终用户验收。
