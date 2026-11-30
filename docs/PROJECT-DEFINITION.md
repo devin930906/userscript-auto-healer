@@ -3,12 +3,12 @@
 - 文档名称：项目定义
 - 文档编号：DOC-02
 - 文档职责：定义项目背景、目标用户、使用情境、目标及边界
-- 当前版本：1.0
-- 状态：待审查
+- 当前版本：1.1
+- 状态：已确认
 - 最后更新日期：2026-11-30
 - 适用范围：userscript-auto-healer 的全体开发方式与 Stable 目标
-- 权威资料来源：[原始需求](00-intake.md)、[原产品定义](01-product.md)、[需求规格](02-requirements.md)、[需求校准](product-rebaseline.md)
-- 关联文档：[需求规格](REQUIREMENTS-SPECIFICATION.md)、[范围与路线图](SCOPE-ROADMAP.md)、[准入审查](11-readiness.md)、[交接记录](12-handoff.md)
+- 权威资料来源：[用户原文](archive/original-product-requirements.txt)、[受理记录](archive/00-intake.md)
+- 关联文档：[需求规格](REQUIREMENTS-SPECIFICATION.md)、[范围与路线图](SCOPE-ROADMAP.md)、[准入审查](PREPARATION-HANDOVER.md)、[交接记录](PREPARATION-HANDOVER.md)
 
 ## 正式正文
 
@@ -51,6 +51,25 @@
 ### 项目现状解释
 
 仓库已包含桌面程序、测试、历史 PoC、工程任务和真实阶段验证记录。历史发布 `v1.1.3`、合并提交、CI 通过或合成夹具成功均只证明各自记录的范围。当前开发状态依据 [开发进度](DEVELOPMENT-PROGRESS.md)、[准备交接](PREPARATION-HANDOVER.md) 及 GitHub 默认分支、Issues、Pull Requests 和 Actions 复核。
+
+### 需求受理与澄清
+
+用户提供的 [需求原文](archive/original-product-requirements.txt) 是项目输入。受理时形成的 I-001 至 I-011 编号、输入冲突和确认记录见 [受理记录](archive/00-intake.md)。I-010 将交付格式定为同源 Windows EXE 安装版与真实便携 ZIP。I-011 确认 Tampermonkey 为首选及 Stable 必测管理器。
+
+产品主流程为配置获授权浏览器 → 批量导入 → 一次启动 → 查看逐脚本结果、版本与恢复记录。系统应自动收集可以核验的脚本和页面证据。用户提供必要登录、目标网站及业务授权，遇到缺少证据的脚本时保留原件并报告原因，批次中其他可处理脚本继续。
+
+目标包含获授权的 Chrome/Chrome++ 和自定义 Data、扩展与脚本安装状态检查、用户发起的一键安装入口、逐脚本诊断及最终业务验收。浏览器或管理器的原生安装和授权确认仍适用。技术规格、未验证的边界和异常收据按 [正式需求](REQUIREMENTS-SPECIFICATION.md) 与 [测试计划](TEST-QUALITY-PLAN.md) 维护。
+
+### 典型用户场景
+
+| 场景 | 完整行为 |
+| --- | --- |
+| S1 导入 | 文件、多选、拖放和文件夹在同一导入入口汇总，查看元数据及目标站点。 |
+| S2 浏览器连接 | 选择 Chrome 可执行文件、Profile 与 CDP 端口，验证实例归属后进入。 |
+| S3 故障定位 | 结合 AST、运行时观察及业务证据，把选择器故障与其他原因分开。 |
+| S4 候选与验证 | 评审本地规则及可选 AI 候选，通过实际管理器场景验证业务。 |
+| S5 应用与恢复 | 备份后只应用获授权且通过门控的版本。批量逐项运行、取消、恢复和回滚。 |
+| S6 健康与兼容 | 执行按需或获授权的周期复检，以及共享兼容层回归。 |
 
 ## 未决事项
 

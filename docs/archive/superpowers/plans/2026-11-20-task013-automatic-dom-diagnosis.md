@@ -31,4 +31,3 @@ All observations remain `LIMITED_DOM_SIGNAL_ONLY`. They do not attest to userscr
 - One script's invalid metadata, timeout or cancellation does not mislabel later scripts or grant any verification/write authority.
 - Renderer responses, persisted journals, archives, logs and candidate paths contain no raw selector values or script source.
 - The result remains distinct from the full #857 / TEST-022 / GATE-007 workflow; the remaining Tampermonkey, GM, business, candidate, backup and recovery stages stay open.
-

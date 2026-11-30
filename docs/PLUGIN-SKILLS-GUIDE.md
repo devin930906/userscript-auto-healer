@@ -3,12 +3,12 @@
 - 文档名称：插件与 Skills 工作分配指南
 - 文档编号：DOC-15
 - 文档职责：记录用户指定插件的已发现能力、Skill 调用条件、项目任务路由和权限边界。
-- 当前版本：1.0
-- 状态：待审查
+- 当前版本：1.1
+- 状态：已确认
 - 最后更新日期：2026-11-30
 - 适用范围：本仓库开发会话中可用的插件与 Skills，优先覆盖新版（5）准备及新版（8）纯云端持续开发。
 - 权威资料来源：2026-11-30 当前会话插件工具目录、Skill 清单及可读取的随附 SKILL.md，项目当前 AGENTS.md、任务规范与 GitHub 仓库权限/规则查询。
-- 关联文档：[AGENTS.md](../AGENTS.md)、[工程治理](ENGINEERING-GOVERNANCE.md)、[文档索引](INDEX.md)、[技术研究](TECHNICAL-RESEARCH.md)、[UI/UX 规范](05-experience.md)、[测试计划](TEST-QUALITY-PLAN.md)、[准入审查](11-readiness.md)、[开发交接](12-handoff.md)、[新版指令迁移记录](19-stable-v7-migration.md)。
+- 关联文档：[AGENTS.md](../AGENTS.md)、[工程治理](ENGINEERING-GOVERNANCE.md)、[文档索引](INDEX.md)、[技术研究](TECHNICAL-RESEARCH.md)、[UI/UX 规范](USER-EXPERIENCE.md)、[测试计划](TEST-QUALITY-PLAN.md)、[准备交接](PREPARATION-HANDOVER.md)。
 
 ## 正式正文
 
@@ -19,7 +19,7 @@
 - 当前环境可读取六套随附 Skill 文件目录：Superpowers 7.0.1、Impeccable 4.3.1、Impeccable Web 1.1.3、ECC Web ChatGPT 1.0.2、Build Web Apps 0.1.2、Build Web Data Visualization 0.1.21。工具插件的具体 GitHub 连接和权限则按每次会话与仓库重新确认。
 - 当前仓库是既有 Electron/TypeScript 产品，UI 位于 `app/ui/index.html` 与 `app/ui/index.ts`，权限边界另见 `app/main/index.ts` 与 `app/preload/index.ts`。本指南不据此假设使用 React、Next.js、shadcn、Stripe、Supabase、数据仪表板或网络部署服务。
 - Skill 条目提供职责、触发条件、输入、输出、验证、禁用范围与交接信息索引。命中后仍须读取当前会话的完整原始 Skill，保留其工作流程、确认条件、工具要求及失败处理。此索引不代替 Skill 正文。
-- 本项目的正式范围、Issue、当前验收条件和启动位置，以实时仓库和 [AGENTS.md](../AGENTS.md)、[开发计划](09-development-plan.md)、[任务追溯](10-traceability.md)、[准入审查](11-readiness.md)、[交接](12-handoff.md) 为准。
+- 本项目的正式范围、Issue、当前验收条件和启动位置，以实时仓库和 [AGENTS.md](../AGENTS.md)、[开发计划](DEVELOPMENT-PLAN.md)、[任务追溯](REQUIREMENTS-TRACEABILITY.md)、[准入审查](PREPARATION-HANDOVER.md)、[交接](PREPARATION-HANDOVER.md) 为准。
 
 ### 2. 全部插件能力档案
 
@@ -324,7 +324,7 @@ Impeccable 当前发现的设计命令子流程：`shape` 规划 UI/UX、`init` 
 | 写开发步骤 | Superpowers `writing-plans` | ECC `ecc-project-workflows` 做方法参考 | 目标 TASK、文件范围和验证命令 | 计划可执行，具有可核查步骤及结果。 |
 | 产品/工程 Bug 修复 | Superpowers `systematic-debugging`，再按触发用 `test-driven-development` | ECC `ecc-languages`、ECC `ecc-security` | 复现、根因证据、测试、差异 | 复现和回归按精确环境验证；保持批准范围。 |
 | Electron/TypeScript 代码评审 | Superpowers `receiving-code-review`、ECC `ecc-architecture`/`ecc-languages`；安全任务用 `ecc-security` | 原仓库静态检查、测试规范 | 精确 diff、相关 REQ/TASK/TEST/GATE | 仅报告验证过的问题，检查接口和安全约束。 |
-| renderer UI/UX 设计、可用性与无障碍 | Impeccable `impeccable` 或 Impeccable Web `impeccable-web`；ECC `ecc-frontend` | Build Web Apps `frontend-testing-debugging` | `docs/05-experience.md`、实际 UI 源码、批准 Issue | 记录源码评审、真实渲染和人工检查各自证据。 |
+| renderer UI/UX 设计、可用性与无障碍 | Impeccable `impeccable` 或 Impeccable Web `impeccable-web`；ECC `ecc-frontend` | Build Web Apps `frontend-testing-debugging` | `docs/USER-EXPERIENCE.md`、实际 UI 源码、批准 Issue | 记录源码评审、真实渲染和人工检查各自证据。 |
 | UI 实际渲染/交互测试 | Build Web Apps `frontend-testing-debugging`，但仅当前端测试条件满足时 | 项目已有 renderer/Electron 测试 | 运行环境、复现步骤、commit SHA | 按照实际浏览器/运行环境记录，静态阅读不等于运行。 |
 | 数据图表/报告 | Build Web Data Visualization 与命中任务定义的专项 Skill | ECC `ecc-frontend` 或对应测试方法 | 经批准的数据定义/来源、用户目标及验收 | 数据含义、来源、无障碍和运行测试符合已批准需求。无此需求时不触发。 |
 | 工程安全审查 | ECC `ecc-security`；代码异常再用 Superpowers `systematic-debugging` | GitHub 只读安全工具需独立授权/可用 | REQ/NFR、风险、实际代码、测试、威胁边界 | 发现有路径、影响和修复/缓解证据。 |

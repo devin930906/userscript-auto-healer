@@ -3,11 +3,11 @@
 - 文档名称：正式 GitHub Issues 登记
 - 文档编号：DOC-12
 - 文档职责：登记工程任务、GitHub Issue、依赖、PR 和完成证据。
-- 当前版本：1.0
-- 状态：待审查
+- 当前版本：1.1
+- 状态：已确认
 - 最后更新日期：2026-11-30
 - 适用范围：当前 Stable 基线的 TASK-001 至 TASK-021 及关联历史故障。
-- 权威资料来源：[既有任务明细](09-development-plan.md)、[GitHub Issues](https://github.com/devin930906/userscript-auto-healer/issues)、[GitHub PR](https://github.com/devin930906/userscript-auto-healer/pulls)
+- 权威资料来源：[既有任务明细](DEVELOPMENT-PLAN.md)、[GitHub Issues](https://github.com/devin930906/userscript-auto-healer/issues)、[GitHub PR](https://github.com/devin930906/userscript-auto-healer/pulls)
 - 关联文档：[开发计划](DEVELOPMENT-PLAN.md)、[开发进度](DEVELOPMENT-PROGRESS.md)、[需求追溯](REQUIREMENTS-TRACEABILITY.md)
 
 ## 正式正文
