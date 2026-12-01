@@ -16,6 +16,10 @@ import {PassThrough} from 'node:stream';
 import { promisify } from 'node:util';
 import { parseWindowsLoopbackListeners, resolveWindowsNetstatExecutable } from '../../src/browser/cdp-session';
 import { hasUnsafePathLink } from '../../src/version/path-boundary';
+import {
+  createBoundedChromeWarmupStderrObserver,
+  shouldDisableGpuForLocalProfileWarmup
+} from './chrome-warmup-stderr';
 
 test('TASK-005/TEST-006/008/009: boot-log parser accepts only the expected loopback DevTools marker',()=>{
  const valid='[123:456:1127/080000.123:INFO] DevTools listening on ws://127.0.0.1:9222/devtools/browser/abc_DEF-123';
@@ -96,6 +100,55 @@ test('TASK-005/TEST-006/008/009: bounded stderr observer recognizes a split allo
  assert.equal(rejected,0);
 });
 
+test('TASK-005: Chrome warmup stderr is reduced to bounded fixed categories',()=>{
+  const {createBoundedChromeWarmupStderrObserver}=require('./chrome-warmup-stderr') as {
+    createBoundedChromeWarmupStderrObserver:()=>{
+      observe(chunk:Buffer|string):void;
+      finish():void;
+      summary:()=>{
+        warning:boolean;error:boolean;fatal:boolean;
+        warningCategories:ReadonlyArray<'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        errorCategories:ReadonlyArray<'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        fatalCategories:ReadonlyArray<'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+      };
+    };
+  };
+  const observer=createBoundedChromeWarmupStderrObserver();
+  observer.observe(Buffer.from('[12:34:INFO:note] C:\\Users\\Secret\\path\\token\n'));
+  observer.observe(Buffer.from('[12:34:ERROR:chrome_process_singleton_win.cc(42)] private profile\n'));
+  observer.observe(Buffer.from('[12:34:FATAL:gpu_init.cc(7)] private renderer\n'));
+  observer.observe(Buffer.from('[12:34:WAR'));
+  observer.observe(Buffer.from('NING:sandbox_init.cc(9)] private details\n'));
+  observer.finish();
+  const summary=observer.summary();
+  assert.deepEqual(summary,{
+    warning:true,error:true,fatal:true,
+    warningCategories:['SANDBOX'],
+    errorCategories:['PROFILE','SINGLETON'],
+    fatalCategories:['GPU']
+  });
+  const serialized=JSON.stringify(summary);
+  assert.ok(!serialized.includes('Secret'));
+  assert.ok(!serialized.includes('private'));
+  assert.ok(!serialized.includes('chrome_process_singleton'));
+});
+
+test('TASK-005: GPU-disabled warmup is limited to explicit local diagnostics',()=>{
+  const {shouldDisableGpuForLocalProfileWarmup}=require('./chrome-warmup-stderr') as {
+    shouldDisableGpuForLocalProfileWarmup:(
+      platform:string,localOptIn:string|undefined,requested:string|undefined,
+      githubActions:string|undefined
+    )=>boolean;
+  };
+  assert.deepEqual([
+    shouldDisableGpuForLocalProfileWarmup('win32','true','true',undefined),
+    shouldDisableGpuForLocalProfileWarmup('win32','true','true','true'),
+    shouldDisableGpuForLocalProfileWarmup('win32','true','false',undefined),
+    shouldDisableGpuForLocalProfileWarmup('win32',undefined,'true',undefined),
+    shouldDisableGpuForLocalProfileWarmup('linux','true','true',undefined)
+  ],[true,false,false,false,false]);
+});
+
 const execFileAsync=promisify(execFile);
 
 /** The dedicated Chrome test has repeatedly passed while the same Chrome
@@ -147,6 +200,10 @@ test('TASK-005/TEST-006/008/009: cold vs preinitialized profile diagnostic is op
   assert.match(source,/waitForOwnedChromeShutdown/);
   assert.match(source,/assert\.notEqual\(process\.env\.UAH_TEST_CHROME_CPU_PRESSURE,'true'/);
   assert.match(source,/UAH_TEST_LOCAL_CHROME_DIAGNOSTIC/);
+  const warmupTimeoutBranch=source.match(/if\(warmupExit===null\)\{([\s\S]*?)\n  \}/)?.[1];
+  assert.ok(warmupTimeoutBranch,'Bounded warmup timeout branch remains explicit');
+  assert.match(warmupTimeoutBranch,/warmupStderr\.summary\(\)/,
+    'Timed-out warmup must report only its bounded stderr categories');
   assert.doesNotMatch(source,/assert\.ifError\(warmup(?:Exit|Close)\.error\)/);
   assert.match(workflow,/GITHUB_EVENT_NAME -eq 'workflow_dispatch'/);
   assert.doesNotMatch(workflow,/UAH_.*TIMEOUT_OVERRIDE|SKIP_CHROME_OWNERSHIP/);
@@ -1444,12 +1501,29 @@ test('TASK-005/TEST-006/008/009: cold-versus-preinitialized profile',async t=>{
     '--disable-background-networking','--disable-background-mode',
     '--user-data-dir='+warmProfile,'--dump-dom','about:blank'
   ];
+  const disableGpuForWarmup=shouldDisableGpuForLocalProfileWarmup(
+    process.platform,process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC,
+    process.env.UAH_TEST_CHROME_PROFILE_PREINIT_DISABLE_GPU,
+    process.env.GITHUB_ACTIONS);
+  if(disableGpuForWarmup)warmupArgs.unshift('--disable-gpu');
+  t.diagnostic('TASK005_PROFILE_PREINIT_WARMUP_GPU='+
+    (disableGpuForWarmup?'DISABLED':'DEFAULT'));
+  const warmupStderr=createBoundedChromeWarmupStderrObserver();
   assert.ok(!warmupArgs.some(arg=>arg.startsWith('--remote-debugging-')),
     'The one-time Profile initializer must not enable a CDP endpoint');
-  warmupChild=spawn(chrome,warmupArgs,{windowsHide:true,stdio:'ignore'});
+  warmupChild=spawn(chrome,warmupArgs,{
+    windowsHide:true,stdio:['ignore','ignore','pipe']
+  });
+  warmupChild.stderr?.on('data',(chunk:Buffer|string)=>warmupStderr.observe(chunk));
   warmupClosed=new Promise(resolve=>{
-    warmupChild!.once('error',error=>resolve({code:null,signal:null,error}));
-    warmupChild!.once('close',(code,signal)=>resolve({code,signal}));
+    warmupChild!.once('error',error=>{
+      warmupStderr.finish();
+      resolve({code:null,signal:null,error});
+    });
+    warmupChild!.once('close',(code,signal)=>{
+      warmupStderr.finish();
+      resolve({code,signal});
+    });
   });
   const waitForWarmupClose=async(milliseconds:number)=>{
     let timer:ReturnType<typeof setTimeout>|undefined;
@@ -1463,12 +1537,19 @@ test('TASK-005/TEST-006/008/009: cold-versus-preinitialized profile',async t=>{
     await retireDisposableChromeTree(warmProfile);
     if(warmupChild.exitCode===null&&!warmupChild.killed)warmupChild.kill();
     const terminated=await waitForWarmupClose(5000);
+    warmupStderr.finish();
+    t.diagnostic('TASK005_PROFILE_PREINIT_WARMUP_STDERR_SUMMARY='+
+      JSON.stringify(warmupStderr.summary()));
     assert.ok(terminated,'Timed-out test-owned Chrome did not close after termination');
     assert.ok(!terminated.error,'Test-owned Chrome close emitted an error');
     const profileProcessTreeClosed=await waitForDisposableChromeExit(warmProfile,8000);
     assert.ok(profileProcessTreeClosed,
       'Timed-out test-owned Chrome process tree did not close');
     assert.fail('No-CDP profile initialization exceeded its 30-second bound');
+  }
+  if(warmupExit.code!==0||warmupExit.error){
+    t.diagnostic('TASK005_PROFILE_PREINIT_WARMUP_STDERR_SUMMARY='+
+      JSON.stringify(warmupStderr.summary()));
   }
   assert.ok(!warmupExit.error,'No-CDP profile initialization failed to spawn cleanly');
   assert.equal(warmupExit.code,0,'No-CDP Profile initialization must exit cleanly');

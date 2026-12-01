@@ -32,6 +32,15 @@
 - 这是本次本机诊断环境的预热失败，不等于 Issue #510 记录的间歇性 `CDP_TIMEOUT`，也没有建立两者的因果关系。没有依据调整 Chrome 启动参数、重试策略或超时。
 - 该轮只使用新建临时 Profile，测试的进程清理钩子执行后由外层命令移除临时根目录；没有访问或修改日常 Chrome Profile、扩展或用户脚本。
 
+### 追加本机环境对照（2026-12-01）
+
+- 命令：`pwsh -NoLogo -NoProfile -File .\scripts\Invoke-Task005LocalDiagnostic.ps1 -DisableGpuForProfileWarmup`，工作目录为独立 TASK-005 工作树。
+- `npm run build` 通过。隔离 Profile 预热仍以退出码 `2147483651` 失败（测试约 25.5 秒），因此没有进入冷 Profile 与预热 Profile 的 CDP 两臂比较。
+- 该次设置只作用于测试用、无 CDP 的预热 Chrome 命令，摘要确认 `GPU=DISABLED`；退出结果未改变。经限类别收集的 stderr 摘要为 `warning=false`、`error=true`、`fatal=true`，错误类别 `GPU/PROFILE/SANDBOX/OTHER`，致命类别 `GPU`。原始 stderr 未写入磁盘或输出到日志。
+- GPU 禁用不是产品启动参数修复，也没有证明当前失败与原始 `CDP_TIMEOUT` 同因。未改变生产启动标记、授权条件、Profile 所有权、PID/端点/WebSocket 核查、重试或超时。
+- 当前 Codex 命令身份为 `desktop-gmi4mrs\CodexSandboxOnline`；Windows OS CIM 查询返回 `Access denied`。只读 Application 事件查询未取得可用记录，无法从本地事件日志确认 Chrome 的故障模块。
+- 诊断代码独立审查修复了两项边界：超时路径刷新受限 stderr 尾片段后再输出类别摘要；GPU 变量在 `GITHUB_ACTIONS=true` 时被拒绝。随后独立复审无剩余发现。
+
 ## 远端与当前状态
 
 - TASK-005/#510 仍 Open；没有创建 PR、评论、提交或推送。

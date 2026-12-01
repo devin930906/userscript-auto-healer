@@ -36,6 +36,11 @@
 #
 # 验证方式：从任意工作目录运行本脚本；核对构建输出、冷／预热对照的 TAP 结果与最终退出码。
 
+param(
+    # 只修改测试夹具中的无 CDP Profile 预热命令；不会改应用的 Chrome 启动参数。
+    [switch]$DisableGpuForProfileWarmup
+)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -49,6 +54,7 @@ $environmentNames = @(
     'RUNNER_TEMP',
     'UAH_TEST_LOCAL_CHROME_DIAGNOSTIC',
     'UAH_TEST_CHROME_PROFILE_PREINIT_COMPARE',
+    'UAH_TEST_CHROME_PROFILE_PREINIT_DISABLE_GPU',
     'UAH_TEST_CHROME_CPU_PRESSURE',
     'UAH_TEST_CHROME_BOOT_LOG'
 )
@@ -116,6 +122,7 @@ try {
     # 启用范围只覆盖本次进程及 RUNNER_TEMP 下的两个空白隔离 Profile。
     $env:UAH_TEST_LOCAL_CHROME_DIAGNOSTIC = 'true'
     $env:UAH_TEST_CHROME_PROFILE_PREINIT_COMPARE = 'true'
+    $env:UAH_TEST_CHROME_PROFILE_PREINIT_DISABLE_GPU = if ($DisableGpuForProfileWarmup) { 'true' } else { 'false' }
     $env:UAH_TEST_CHROME_CPU_PRESSURE = 'false'
     $env:UAH_TEST_CHROME_BOOT_LOG = 'true'
 
