@@ -110,6 +110,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 
 - [PR #978 合并后 Windows Application Checks](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) 的产品基线为 `e7b4482efc976a818700896ad5b9d4978922d58a`，共 1,346 项，1,343 通过、0 失败、3 条件跳过，Windows Shell Smoke 通过。其后审查输入仅含 PR #979 的文档差异。
 - [Chrome 启动诊断](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) 在相同基线上记录受控样本通过，间歇性失败根因仍待重现。
+- 2026-12-02 TASK-007 在应用自管 Chrome 的只读预检中展示 Chrome 报告的 Tampermonkey 安装来源（应用商店、未打包、第三方或未知）。原有来源证明、扩展真实性和运行验收状态仍独立判定。Windows 本机全量回归 1335 通过、0 失败、12 条件跳过，隔离 Chromium 141.0.7390.37 与 Tampermonkey 5.4.1 实测返回未打包来源，未取得 Store 安装或真实业务验收，详见 [Issue #486](https://github.com/devin930906/userscript-auto-healer/issues/486)。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录

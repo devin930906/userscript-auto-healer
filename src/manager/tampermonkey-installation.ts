@@ -16,6 +16,7 @@ export const TAMPERMONKEY_WEBSTORE_URL=
  'https://chromewebstore.google.com/detail/tampermonkey/'+TAMPERMONKEY_EXTENSION_ID;
 
 export type ManagerToggleState='ENABLED'|'DISABLED'|'UNKNOWN'|'NOT_APPLICABLE';
+export type ManagerInstallationSource='FROM_STORE'|'UNPACKED'|'THIRD_PARTY'|'UNKNOWN';
 
 export type ManagerInstallationResult =
  | {readonly ok:true;readonly status:'NOT_INSTALLED';
@@ -33,6 +34,7 @@ export type ManagerInstallationResult =
     readonly manager:'Tampermonkey';
     readonly extensionId:typeof TAMPERMONKEY_EXTENSION_ID;
     readonly version:string;
+    readonly installationSource:ManagerInstallationSource;
     readonly enabled:ManagerToggleState;
     readonly allowUserScripts:ManagerToggleState;
     readonly extensionAuthenticityVerified:false;
@@ -67,7 +69,7 @@ const VERSION_PATTERN=/^\d+\.\d+\.\d+(?:\.\d+)?$/;
 const TAMPERMONKEY_NAME_PATTERN=/^(?:tampermonkey(?:\s*[\(（]?(?:篡改猴|®|beta)[\)）]?)?|篡改猴)$/i;
 
 /** Fixed, read-only expression for Chrome's own extensions management page.
- * It returns only the one allowlisted extension's ID/name/version/enabled
+ * It returns only the one allowlisted extension's ID/name/version/source/enabled
  * state. It does not read scripts, execute extension code, or modify settings.
  */
 export const TAMPERMONKEY_MANAGER_CARD_EXPRESSION =
@@ -97,7 +99,10 @@ export const TAMPERMONKEY_MANAGER_CARD_EXPRESSION =
  '       ((versionText.match(/\\d+(?:\\.\\d+){2,3}/)||[])[0]||"");'+
  '     const toggle=el.shadowRoot&&(el.shadowRoot.querySelector("#enableToggle")||'+
  '       el.shadowRoot.querySelector("cr-toggle"));'+
- '     matches.push({id,name,version:rawVersion,enabled:toggle?Boolean(toggle.checked):null});'+
+ '     const location=data&&data.location;'+
+ '     const installationSource=location==="FROM_STORE"||location==="UNPACKED"||'+
+ '       location==="THIRD_PARTY"?location:"UNKNOWN";'+
+ '     matches.push({id,name,version:rawVersion,installationSource,enabled:toggle?Boolean(toggle.checked):null});'+
  '    }'+
  '   }'+
  '   if(el.shadowRoot)scan(el.shadowRoot);'+
@@ -106,7 +111,7 @@ export const TAMPERMONKEY_MANAGER_CARD_EXPRESSION =
  ' scan(document);'+
  ' if(matches.length!==1)return {managerPage:true,inventoryReady:true,matchingCount:matches.length};'+
  ' return {managerPage:true,inventoryReady:true,matchingCount:1,id:matches[0].id,name:matches[0].name,'+
- '  version:matches[0].version,enabled:matches[0].enabled};'+
+ '  version:matches[0].version,installationSource:matches[0].installationSource,enabled:matches[0].enabled};'+
  '}catch{return {managerPage:false,inventoryReady:false,matchingCount:0};}'+
  '})()';
 
@@ -235,11 +240,12 @@ export function parseTampermonkeyExtensionCardReceipt(
    gmApiVerified:false,businessVerified:false};
  }
  if(!hasOnlyKeys(value,['managerPage','inventoryReady','matchingCount',
-   'id','name','version','enabled']))
+   'id','name','version','installationSource','enabled']))
   return invalidReceipt();
  const id=ownValue(value,'id');
  const name=ownValue(value,'name');
  const version=ownValue(value,'version');
+ const location=ownValue(value,'installationSource');
  const enabled=ownValue(value,'enabled');
  if(id!==TAMPERMONKEY_EXTENSION_ID||typeof name!=='string'||
     !TAMPERMONKEY_NAME_PATTERN.test(name)||typeof version!=='string'||
@@ -248,6 +254,8 @@ export function parseTampermonkeyExtensionCardReceipt(
   return invalidReceipt();
  return {ok:true,status:'INSTALLED_METADATA_HINT_ONLY',manager:'Tampermonkey',
   extensionId:TAMPERMONKEY_EXTENSION_ID,version,
+  installationSource:location==='FROM_STORE'||location==='UNPACKED'||location==='THIRD_PARTY'
+   ?location:'UNKNOWN',
   enabled:typeof enabled==='boolean'?(enabled?'ENABLED':'DISABLED'):'UNKNOWN',
   allowUserScripts:'UNKNOWN',
   extensionAuthenticityVerified:false,storeProvenanceVerified:false,
