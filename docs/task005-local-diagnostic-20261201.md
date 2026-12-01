@@ -41,13 +41,22 @@
 - 当前 Codex 命令身份为 `desktop-gmi4mrs\CodexSandboxOnline`；Windows OS CIM 查询返回 `Access denied`。只读 Application 事件查询未取得可用记录，无法从本地事件日志确认 Chrome 的故障模块。
 - 诊断代码独立审查修复了两项边界：超时路径刷新受限 stderr 尾片段后再输出类别摘要；GPU 变量在 `GITHUB_ACTIONS=true` 时被拒绝。随后独立复审无剩余发现。
 
+### 读取历史失败/成功样本与真实本机 CDP 启动（2026-12-01）
+
+- 只读读取 GitHub Actions 原始日志：失败 run [#40942588922](https://github.com/devin930906/userscript-auto-healer/actions/runs/40942588922) 的 TEST-006/008/009 第 108 项以 `CDP_TIMEOUT` 失败；阶段计数为 `FETCH_REFUSED=76`、`FETCH_TIMEOUT=1`、`CHILD_RUNNING_NO_CDP=1`，固定端口标记为 `state=1 endpointMarker=0`。这是原始间歇性失败的记录，不能由本机其它错误替代。
+- 后续 Windows 成功对照 [#46119855584](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) 的三次自管 Chrome 样本都通过；启动 stderr marker 在约 T0..1s 被观察到，`CDP_VERSION_PARSED` 落于 t1，固定端口仍为 `endpointMarker=0`。这与历史失败跨日期、SHA 和负载，成功控制不证明旧失败已修复。
+- 本机真实诊断命令：`pwsh -NoLogo -NoProfile -File .\scripts\Invoke-Task005LocalDiagnostic.ps1 -OwnedChromeBootstrap`，从工作树外的目录调用。脚本只在本机双重 opt-in 下运行现有 TEST-006/008/009，Profile 始终由测试创建在规范化 `RUNNER_TEMP`；TAP 显示跳过时包装脚本将以非零状态退出。
+- 本机多次使用新建临时 Profile 和签名 Chrome 运行：部分样本到达 `CDP_VERSION_PARSED`、PID 证明和 WebSocket 证明，随后 `Target.createTarget` WebSocket 阶段失败；另一些在已解析版本及 PID 证明后，浏览器 WebSocket 连接打开并已发送 `Browser.getVersion`，接着以 `CDP_WS_SOCKET_ERROR` 失败。不同本机样本出现不同的启动后错误阶段，均未复现原始 `CDP_TIMEOUT`。
+- stderr 只输出固定类别：一例为 `fatal=true`、`fatalCategories=[GPU]`、`errorCategories=[GPU,PROFILE,SANDBOX,OTHER]`；受限来源前缀未识别来源类别。原始 stderr、端点、PID、路径和 CDP 回复均未保存或输出。
+- 最新诊断实现提交 `873e3fb`，本机分支仍基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`。`npm run build` 通过；七项定向测试通过；PowerShell 7 的互斥参数/环境恢复探针通过；独立审查无剩余发现。没有改变 Chrome 启动参数、20 秒期限、PID/HTTP/WebSocket 所有权检查或测试强度。
+
 ## 远端与当前状态
 
-- TASK-005/#510 仍 Open；没有创建 PR、评论、提交或推送。
-- 本机代码、测试入口和进度文档处于独立本地工作分支；阶段性诊断入口已提交，但未推送、未建 PR、未合并。
+- TASK-005/#510 仍 Open；Issue 已有本机进度评论 #7304961436；本轮未创建 PR、推送或合并。
+- 本机代码、测试入口和进度文档处于独立本地工作分支；诊断提交 `e17737d`、`873e3fb` 均未推送、未建 PR、未合并。
 - TASK-005 尚未复现原始间歇性故障、确认根因或完成修复验证；Stable 自动化完成度、人工验收和 Stable GATE 均未因此改变。
 
 ## 下一执行点
 
-- 先查清本机受控 Chrome 无 CDP 预热退出的环境原因，再运行冷／预热两臂对照。
-- 只有取得与原始 TASK-005 现象相符的可复现证据后，才进入最小根因修复；否则保留诊断结果，继续处理依赖独立且已授权的必要 Issue。
+- 原始历史 `CDP_TIMEOUT` 仍无因果根因；本机真实 TEST-006/008/009 已进入 CDP 版本/PID 证明，但后续 WebSocket 或标签创建阶段出现不同错误。本机 OS CIM 返回 Access denied，事件日志也无可用记录。
+- 只有取得与原始 TASK-005 现象相符的可复现证据后，才进入生产启动修复。若当前本机证据边界不变，转向不依赖 TASK-005 的已授权必要 Issue；TASK-007 仍需真实授权的 Tampermonkey Profile、脚本及业务断言输入。
