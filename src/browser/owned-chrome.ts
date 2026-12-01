@@ -237,8 +237,8 @@ export interface ChromeLaunchOptions {
   /** Trusted native diagnostics only; emits fixed stage labels, never URL,
    * profile, PID, response body or transport error text. Non-authoritative. */
   readonly onStartupStage?:(stage:ChromeStartupStage)=>void;
-  /** Manual Windows Actions diagnostic only. Receives raw stderr chunks from
-   * a disposable headless Chrome child; callers must parse in bounded memory
+  /** Explicit Windows diagnostic only. Receives raw stderr chunks from a
+   * disposable headless Chrome child; callers must parse in bounded memory
    * and must never persist or emit the raw bytes. Ignored outside that gate. */
   readonly onTestChromeStderrChunk?:(chunk:Buffer)=>void;
 }
@@ -572,8 +572,18 @@ export async function launchApprovedIsolatedChrome(
   const binary=binaryCheck.value;
   if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
   if(!binary.ok)return {ok:false,code:'BINARY_NOT_VERIFIED'};
-  if(checked.testHeadless===true && process.env.GITHUB_ACTIONS!=='true')
-    return {ok:false,code:'NOT_AUTHORIZED'};
+  let localDiagnosticProfile:ValidatedRunnerTempDirectory|undefined;
+  if(checked.testHeadless===true&&process.env.GITHUB_ACTIONS!=='true'){
+    if(process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC!=='true')
+      return {ok:false,code:'NOT_AUTHORIZED'};
+    const localProfile=await awaitPrelaunchCheckOrRevocation(
+      validateRunnerTempDirectory(preflight.config.userDataDir,process.env.RUNNER_TEMP),
+      checked.signal);
+    if(localProfile.aborted)return {ok:false,code:'ABORTED'};
+    if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
+    if(!localProfile.value)return {ok:false,code:'NOT_AUTHORIZED'};
+    localDiagnosticProfile=localProfile.value;
+  }
   // Authenticode inspection may take seconds after the first port/profile
   // preflight. An unrelated process can claim the loopback CDP port during
   // that gap. Recheck the selected isolated Profile and port immediately
@@ -586,6 +596,16 @@ export async function launchApprovedIsolatedChrome(
   if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
   if(!finalPreflight.ok)return {ok:false,code:'PREFLIGHT_FAILED'};
   const cfg=finalPreflight.config;
+  if(localDiagnosticProfile){
+    const profileRecheck=await awaitPrelaunchCheckOrRevocation(
+      validateRunnerTempDirectory(cfg.userDataDir,process.env.RUNNER_TEMP,
+        localDiagnosticProfile.runnerTemp),checked.signal);
+    if(profileRecheck.aborted)return {ok:false,code:'ABORTED'};
+    if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
+    if(!profileRecheck.value||
+       !sameWindowsPath(profileRecheck.value.path,localDiagnosticProfile.path))
+      return {ok:false,code:'NOT_AUTHORIZED'};
+  }
   let canonicalTestExtensionDirectory:string|undefined;
   if(testExtensionDirectory&&testProfileDirectory){
     const extensionRecheck=await awaitPrelaunchCheckOrRevocation(
@@ -614,9 +634,12 @@ export async function launchApprovedIsolatedChrome(
   const ciTemp=process.env.RUNNER_TEMP;
   const relativeProfile=ciTemp&&isAbsolute(ciTemp)?
     relative(resolve(ciTemp),resolve(cfg.userDataDir)):null;
+  const localDiagnostic=localDiagnosticProfile!==undefined&&
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC==='true';
+  const actionsDiagnostic=process.env.GITHUB_ACTIONS==='true'&&
+    process.env.GITHUB_EVENT_NAME==='workflow_dispatch';
   const diagnostic=checked.testHeadless===true&&process.platform==='win32'&&
-    process.env.GITHUB_ACTIONS==='true'&&
-    process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&
+    (actionsDiagnostic||localDiagnostic)&&
     process.env.UAH_TEST_CHROME_BOOT_LOG==='true'&&
     relativeProfile!==null&&relativeProfile!==''&&relativeProfile!=='..'&&
     !relativeProfile.startsWith('..'+sep)&&!isAbsolute(relativeProfile);
@@ -879,7 +902,8 @@ export async function launchApprovedIsolatedChrome(
       // CI disposable Chrome only. A bounded OS-owned PID check diagnoses
       // which boundary timed out; it does NOT relax the 20s deadline, retry
       // a partly initialized profile, or grant a CDP ownership receipt.
-      if(checked.testHeadless===true&&process.env.GITHUB_ACTIONS==='true'){
+      if(checked.testHeadless===true&&
+         (process.env.GITHUB_ACTIONS==='true'||localDiagnosticProfile!==undefined)){
         let stage:ChromeStartupStage='CDP_TIMEOUT_PROBE_INCONCLUSIVE';
         try{
           // This diagnostic starts AFTER the 20-second launch deadline.

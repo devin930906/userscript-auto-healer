@@ -248,6 +248,14 @@
 - **当前状态**：待人工验收
 - **实际结果**：未在下一次 Stable 冻结候选上执行，候选 SHA 尚未指定。不得从代码存在、构建结果或局部技术验证推断本测试已通过。
 
+#### TASK-005 本机冷／预热 Profile 对照入口
+
+- 全本地开发使用仓库脚本 `scripts/Invoke-Task005LocalDiagnostic.ps1` 运行受控 Windows 对照；脚本通过 `$PSScriptRoot` 定位仓库，不依赖当前启动目录。
+- 该入口只将 `UAH_TEST_LOCAL_CHROME_DIAGNOSTIC=true`、`UAH_TEST_CHROME_PROFILE_PREINIT_COMPARE=true` 和 `UAH_TEST_CHROME_BOOT_LOG=true` 设在本次脚本进程内，并把两个新建 Profile 限制在经 Node.js `realpath` 规范化的随机临时目录中。
+- Chrome 仍须通过既有 Google Authenticode 检查；临时 Profile 必须为真实目录，路径外启动将被拒绝。测试分别运行无 CDP 的预初始化、冷启动和预热后启动，不设置人工 CPU 压力，不访问用户 Profile。
+- 本机入口不模拟 `GITHUB_ACTIONS` 或 `GITHUB_EVENT_NAME`。Actions 的既有手动对照路径保留原条件；两类运行结果须分别记录。
+- 本机局部诊断不替代 TEST-006/008/009 的 Stable 候选验收、真实用户环境人工验收或 Stable GATE。
+
 #### <code>TEST-010</code> — 真实页面采集可见性边界
 
 - **测试编号**：TEST-010

@@ -123,7 +123,7 @@ test('TASK-005/TEST-006/008/009: manual same-runner full-suite differential reta
   assert.doesNotMatch(workflow,/UAH_.*TIMEOUT_OVERRIDE|SKIP_CHROME_OWNERSHIP/);
 });
 
-test('TASK-005/TEST-006/008/009: cold vs preinitialized profile diagnostic is manual-only and bounded',()=>{
+test('TASK-005/TEST-006/008/009: cold vs preinitialized profile diagnostic is opt-in and bounded',()=>{
   const workflow=readFileSync(join(process.cwd(),
     '.github/workflows/task005-portable-product-check.yml'),'utf8');
   const source=readFileSync(join(process.cwd(),
@@ -146,9 +146,93 @@ test('TASK-005/TEST-006/008/009: cold vs preinitialized profile diagnostic is ma
   assert.match(source,/closeGracefully/);
   assert.match(source,/waitForOwnedChromeShutdown/);
   assert.match(source,/assert\.notEqual\(process\.env\.UAH_TEST_CHROME_CPU_PRESSURE,'true'/);
+  assert.match(source,/UAH_TEST_LOCAL_CHROME_DIAGNOSTIC/);
   assert.doesNotMatch(source,/assert\.ifError\(warmup(?:Exit|Close)\.error\)/);
   assert.match(workflow,/GITHUB_EVENT_NAME -eq 'workflow_dispatch'/);
   assert.doesNotMatch(workflow,/UAH_.*TIMEOUT_OVERRIDE|SKIP_CHROME_OWNERSHIP/);
+});
+
+test('TASK-005: explicit local headless Chrome diagnostic is confined to its temporary profile',async t=>{
+  if(process.platform!=='win32')return t.skip('Windows path boundary only');
+  const {EventEmitter}=require('node:events') as typeof import('node:events');
+  const cp=require('node:child_process') as typeof import('node:child_process');
+  const launcher=require('../../src/browser/chrome-launcher') as
+    typeof import('../../src/browser/chrome-launcher');
+  const cdp=require('../../src/browser/cdp-session') as
+    typeof import('../../src/browser/cdp-session');
+  const root=await realpath(await mkdtemp(join(tmpdir(),'uah-local-chrome-diagnostic-')));
+  const profile=join(root,'profile');
+  await mkdir(profile);
+  const cfg=config('C:\\synthetic\\chrome.exe',profile,12174);
+  const saved={actions:process.env.GITHUB_ACTIONS,local:process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC,
+    runnerTemp:process.env.RUNNER_TEMP};
+  let selectedConfig=cfg;
+  let spawnCount=0;
+  let observedArgs:ReadonlyArray<string>=[];
+  let child=Object.assign(new EventEmitter(),{
+    pid:41274,exitCode:null as number|null,killed:false,signalCode:null as string|null,
+    kill(){this.killed=true;return true;}
+  });
+  let session:Awaited<ReturnType<typeof launchApprovedIsolatedChrome>>|undefined;
+  try{
+    delete process.env.GITHUB_ACTIONS;
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC='true';
+    process.env.RUNNER_TEMP=root;
+    t.mock.method(launcher,'preflightChrome',async()=>(
+      ({ok:true as const,status:'PATH_AND_PORT_CHECKED_ONLY' as const,
+        config:selectedConfig,runtimeIdentityVerified:false as const})
+    ));
+    t.mock.method(launcher,'inspectWindowsChromeBinary',async()=>(
+      ({ok:true as const,status:'SIGNED_GOOGLE_CHROME_BINARY' as const,
+        version:'155.0.1.1',publisher:'Google LLC' as const,runtimeVerified:false as const})
+    ));
+    t.mock.method(cp,'spawn',(_file:string,args?:ReadonlyArray<string>)=>{
+      spawnCount++;
+      observedArgs=Array.from(args??[]);
+      child=Object.assign(new EventEmitter(),{
+        pid:41274,exitCode:null as number|null,killed:false,signalCode:null as string|null,
+        kill(){this.killed=true;return true;}
+      });
+      return child as unknown as import('node:child_process').ChildProcess;
+    });
+    t.mock.method(cdp,'verifyWindowsLoopbackListenerPid',async()=>(
+      ({ok:true as const,status:'LISTENER_PID_MATCH_ONLY' as const,
+        pid:41274,executableVerified:false as const})
+    ));
+    t.mock.method(cdp,'verifyCdpBrowserWebSocket',async()=>true);
+    t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify({
+      Browser:'Chrome/155.0.1.1',
+      webSocketDebuggerUrl:'ws://127.0.0.1:12174/devtools/browser/abcdefgh-1234'
+    })));
+
+    session=await launchApprovedIsolatedChrome(cfg,{userApproved:true,testHeadless:true});
+    assert.equal(session.ok,true,JSON.stringify(session));
+    assert.ok(observedArgs.includes('--headless=new'));
+    if(session.ok)session.stop();
+
+    selectedConfig=config('C:\\synthetic\\chrome.exe',
+      'C:\\outside-profile\\Chrome\\User Data',12175);
+    child=Object.assign(new EventEmitter(),{
+      pid:41275,exitCode:null as number|null,killed:false,signalCode:null as string|null,
+      kill(){this.killed=true;return true;}
+    });
+    const denied=await launchApprovedIsolatedChrome(selectedConfig,
+      {userApproved:true,testHeadless:true});
+    assert.deepEqual(denied,{ok:false,code:'NOT_AUTHORIZED'});
+    assert.equal(spawnCount,1,'a local diagnostic must never launch outside its temporary root');
+  }finally{
+    if(session?.ok)session.stop();
+    t.mock.reset();
+    for(const [key,value] of [
+      ['GITHUB_ACTIONS',saved.actions],
+      ['UAH_TEST_LOCAL_CHROME_DIAGNOSTIC',saved.local],
+      ['RUNNER_TEMP',saved.runnerTemp]
+    ] as const){
+      if(value===undefined)delete process.env[key];
+      else process.env[key]=value;
+    }
+    await rm(root,{recursive:true,force:true}).catch(()=>undefined);
+  }
 });
 
 function config(executablePath:string,userDataDir:string,port=9223) {
@@ -1241,10 +1325,14 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
  * Profile, Chrome process, CDP endpoint or application setting is accessed.
  */
 test('TASK-005/TEST-006/008/009: cold-versus-preinitialized profile',async t=>{
-  if(process.platform!=='win32'||process.env.GITHUB_ACTIONS!=='true'||
-     process.env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
+  const actionsDiagnostic=process.platform==='win32'&&
+    process.env.GITHUB_ACTIONS==='true'&&
+    process.env.GITHUB_EVENT_NAME==='workflow_dispatch';
+  const localDiagnostic=process.platform==='win32'&&
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC==='true';
+  if((!actionsDiagnostic&&!localDiagnostic)||
      process.env.UAH_TEST_CHROME_PROFILE_PREINIT_COMPARE!=='true'){
-    t.skip('Manual signed-Chrome Windows Actions diagnostic only');return;
+    t.skip('Requires an explicit isolated Windows diagnostic opt-in');return;
   }
   assert.notEqual(process.env.UAH_TEST_CHROME_CPU_PRESSURE,'true',
     'profile comparison cannot run with synthetic CPU pressure');

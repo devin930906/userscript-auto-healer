@@ -48,7 +48,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 | 已完成 | 正在处理 | 待执行 | 待验证 | 受阻 | 合计 |
 | --- | --- | --- | --- | --- | --- |
-| 5 | 0 | 1 | 1 | 14 | 21 |
+| 5 | 1 | 0 | 1 | 14 | 21 |
 
 后续状态使用待执行、进行中、待审查、待合并、待验证、已完成、受阻、失败、已取消、待人工验收。百分比按对应类别已通过数 ÷ 适用项数 × 100%，保留两位小数。分母未建立时写「尚未建立基线」。正式开发剩余百分比为 100% 减开发完成度。
 
@@ -64,7 +64,11 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 ### 正在处理的任务
 
-产品任务无开放工作 PR。TASK-013 的上一阶段在 PR #978 已整合，剩余工作按下表及依赖继续登记。准备工作不计入产品 TASK 数。
+TASK-005/#510 正在独立本机分支持续诊断，尚无本轮开放 PR。TASK-013 的上一阶段在 PR #978 已整合，剩余工作按下表及依赖继续登记。准备工作不计入产品 TASK 数。
+
+| 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 进行中 | 无本轮开放 PR；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 工作树基线 `f667c36951a82716f3ffc857d1271c676df21ba0`；本轮变更尚未提交 | 本机对照入口和隔离边界单测通过；官方 Chrome 的无 CDP Profile 预热退出 `2147483651`，尚未进入冷／预热 CDP 对照；原始间歇性故障未复现 | 2026-12-01 | [本机诊断收据](task005-local-diagnostic-20261201.md) |
 
 ### 尚未开始的任务
 
@@ -72,7 +76,6 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 待执行 | [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | `e7b4482efc976a818700896ad5b9d4978922d58a`（现有诊断基线） | 间歇复现、根因及修复验证尚未具备 | 2026-11-30 | [Windows 受控诊断](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) |
 | TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 待验证 | [交接 #979](https://github.com/devin930906/userscript-auto-healer/pull/979) | `aae9201ca1e1d54c233ff0f5cbc7b73fd922ad93`（诊断分支） | 隔离 Runner 管理器夹具已有证据，实际用户脚本和业务仍待验证 | 2026-11-30 | [历史诊断证据](https://github.com/devin930906/userscript-auto-healer/actions/runs/45965019514) |
 
 ### 受阻与失败任务
@@ -110,6 +113,8 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 
 - [PR #978 合并后 Windows Application Checks](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) 的产品基线为 `e7b4482efc976a818700896ad5b9d4978922d58a`，共 1,346 项，1,343 通过、0 失败、3 条件跳过，Windows Shell Smoke 通过。其后审查输入仅含 PR #979 的文档差异。
 - [Chrome 启动诊断](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) 在相同基线上记录受控样本通过，间歇性失败根因仍待重现。
+- 2026-12-01 本机基线 `f667c36951a82716f3ffc857d1271c676df21ba0`：`npm run build` 通过；TASK-005 定向回归 56 通过、0 失败、4 个真实浏览器场景依授权条件跳过。完整 `npm test` 为 1,347 项、1,334 通过、1 失败、12 跳过；唯一失败 TEST-003 symlink 创建被 Windows 返回 `EPERM`。
+- 2026-12-01 TASK-005 本机隔离对照入口通过单测并以官方签名 Chrome 和新建临时 Profile 启动；无 CDP 预初始化进程退出码为 `2147483651`，测试未进入冷／预热 CDP 对照。这不是原始 CDP_TIMEOUT，尚无根因结论。详细记录见[本机诊断收据](task005-local-diagnostic-20261201.md)。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录
@@ -117,6 +122,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 | 日期 | 事件 | 基线及影响 |
 | --- | --- | --- |
 | 2026-11-30 | 核对工程基线与进度 | 21 项必要任务中有 5 项满足各自工程交付范围；按正式证据保留进度与待验证状态。 |
+| 2026-12-01 | TASK-005 本机续接 | 增加本机临时 Profile 诊断入口与隔离边界；定向回归通过；本机 Chrome 预热失败且完整测试受 symlink 权限阻断，Issue #510 继续开放。 |
 
 ## 未决事项
 
