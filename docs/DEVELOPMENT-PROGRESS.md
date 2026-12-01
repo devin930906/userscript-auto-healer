@@ -83,7 +83,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 受阻 | 无本轮开放 PR；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 本机分支 `codex/task005-local-stable-20261201`，本机代码基线 `c7b407c`（对应 7 个 TASK-005 提交），基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`；均未推送。该分支含 `docs/**` 改动，推送会触发 `docs-check.yml`，当前本地指令禁止主动触发云端工作流 | 本机隔离 Chrome 到达 CDP 版本/PID 阶段后出现不同 WebSocket/标签创建失败；原始 `CDP_TIMEOUT` 未复现。只在取得同条件可复现失败或等价因果证据后再修改产品启动逻辑 | 2026-12-01 | [本机诊断收据](evidence/task005-local-diagnostic-20261201.md) |
-| TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 受阻 | 无本轮开放 PR；历史交接 [#979](https://github.com/devin930906/userscript-auto-healer/pull/979) | 本机离线测试目标代码基线 `c7b407c`，未改 TASK-007 代码 | 本轮 `npm run build` 通过；五项离线管理器测试 114 通过、0 失败。仍需用户授权的真实 Profile、实际脚本及可重复 broken/fixed 业务断言；本轮未操作浏览器 Profile 或安装/修改扩展 | 2026-12-01 | 本轮测试命令及 [MANUAL-001/002](FINAL-MANUAL-ACCEPTANCE.md) |
+| TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 受阻 | 无本轮开放 PR；历史交接 [#979](https://github.com/devin930906/userscript-auto-healer/pull/979) | 本机离线测试目标代码基线 `c7b407c`，未改 TASK-007 代码 | 本轮 `npm run build` 通过；9 项离线管理器测试累计 169 通过、0 失败、3 个 Actions 专用真实 Chrome 场景跳过。仍需用户授权的真实 Profile、实际脚本及可重复 broken/fixed 业务断言；本轮未操作浏览器 Profile 或安装/修改扩展 | 2026-12-01 | 本轮测试命令及 [MANUAL-001/002](FINAL-MANUAL-ACCEPTANCE.md) |
 | TASK-008 | [#980](https://github.com/devin930906/userscript-auto-healer/issues/980) | 故障分类与日志 | 受阻 | 见任务明细 | 尚无最终验收 SHA | 需 TASK-007 真实管理器诊断源 | 2026-11-30 | [任务明细](DEVELOPMENT-PLAN.md) |
 | TASK-009 | [#487](https://github.com/devin930906/userscript-auto-healer/issues/487) | 诊断至保守候选 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-008 的产品诊断证据 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-010 | [#488](https://github.com/devin930906/userscript-auto-healer/issues/488) | 自动验收门控 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需真实管理器及受控候选 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
@@ -120,7 +120,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 - 2026-12-01 TASK-005 增加脱敏 stderr 类别摘要，并验证显式本机 opt-in 的 GPU 禁用变量；该变量未改变 Chrome 预热退出码。构建与三项诊断门控/摘要单测通过；独立代码审查无剩余发现。仍未获得根因证据。
 - 只读历史日志确认：run #40942588922 的 TEST-006/008/009 以 `CDP_TIMEOUT` 失败，阶段为 `FETCH_REFUSED=76`、`FETCH_TIMEOUT=1`、`CHILD_RUNNING_NO_CDP=1`；run #46119855584 的三个受控 Windows 样本在约 t1 解析 CDP 版本。不同 SHA/负载的成功样本没有定位原失败根因。
 - 本机真实隔离 TEST-006/008/009 入口执行后可解析 CDP 版本并通过 PID 证明；多次运行分别在 Browser WebSocket 证明或 Target.createTarget 标签创建阶段失败。失败 stderr 摘要为固定类别，未保留原始内容；原始 `CDP_TIMEOUT` 未复现。最新诊断提交 `873e3fb`；build、七项定向测试、PowerShell 7 环境恢复探针和独立复审通过。
-- 2026-12-01 在代码/测试基线 `c7b407c` 执行 `npm run build` 通过；本机离线运行 `tampermonkey-preflight`、`tampermonkey-installation`、`tampermonkey-gm-probe`、`tampermonkey-source-policy`、`gm-report` 五项测试：114 通过、0 失败、0 跳过。该结果验证离线阶段，不证明真实 Tampermonkey、用户脚本或业务通过。
+- 2026-12-01 在代码/测试基线 `c7b407c` 执行 `npm run build` 通过；本机运行九项 Tampermonkey 管理器/日志/CI 矩阵检查，共 172 个测试：169 通过、0 失败、3 跳过。跳过项均为仅限专用 Windows Actions 执行的真实 Chrome/CRX 场景；该结果验证本机自动化阶段，不证明真实用户 Tampermonkey、脚本或业务通过。
 - 本轮未推送或创建 PR：现有 `.github/workflows/docs-check.yml` 对 `docs/**` 的 push 运行，TASK-005 PR 路由也会触发自动化工作流；当前开发指令禁止主动启动云端工作流。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
@@ -130,7 +130,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 | --- | --- | --- |
 | 2026-11-30 | 核对工程基线与进度 | 21 项必要任务中有 5 项满足各自工程交付范围；按正式证据保留进度与待验证状态。 |
 | 2026-12-01 | TASK-005 本机续接 | 增加本机临时 Profile 和真实 CDP 诊断入口；读取历史失败/成功样本并记录不同的本机启动后错误阶段。构建、七项定向测试、PowerShell 7 环境恢复探针和独立审查通过；原始 CDP_TIMEOUT 根因仍未定位，Issue #510 继续开放。 |
-| 2026-12-01 | Stable 本地续接状态复核 | 远端 main 与本地基线一致，当前无开放 PR；本机 TASK-007 离线管理器测试 114/114 通过。TASK-005 原始故障未重现，TASK-007 缺真实授权 Profile、脚本及业务断言输入；两项保持受阻，未推送或触发云端工作流。 |
+| 2026-12-01 | Stable 本地续接状态复核 | 远端 main 与本地基线一致，当前无开放 PR；本机 TASK-007 九项离线管理器检查累计 169 通过、0 失败、3 个真实 Chrome 场景跳过。TASK-005 原始故障未重现，TASK-007 缺真实授权 Profile、脚本及业务断言输入；两项保持受阻，未推送或触发云端工作流。 |
 
 ## 未决事项
 
