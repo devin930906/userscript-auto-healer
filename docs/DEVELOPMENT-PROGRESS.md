@@ -68,7 +68,7 @@ TASK-005/#510 正在独立本机分支持续诊断，尚无本轮开放 PR。TAS
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 进行中 | 无本轮开放 PR；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 本机分支 `codex/task005-local-stable-20261201`，HEAD `fe32835496c960b631fac5801aeaacf989c7d415`，基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`；诊断改动仍在本机，未推送 | 本机 GPU 禁用预热对照仍以 `2147483651` 退出；脱敏 stderr 类别包含 GPU、Profile、Sandbox 和 Other；未进入冷／预热 CDP 对照，原始间歇性故障未复现 | 2026-12-01 | [本机诊断收据](task005-local-diagnostic-20261201.md) |
+| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 进行中 | 无本轮开放 PR；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 本机分支 `codex/task005-local-stable-20261201`，本轮本机诊断提交 `e17737d`，基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`；未推送。该分支含 `docs/**` 改动，推送会触发 `docs-check.yml`；PR 会匹配本机禁止主动运行的验证工作流 | 本机 GPU 禁用预热对照仍以 `2147483651` 退出；脱敏 stderr 类别包含 GPU、Profile、Sandbox 和 Other；未进入冷／预热 CDP 对照，原始间歇性故障未复现 | 2026-12-01 | [本机诊断收据](task005-local-diagnostic-20261201.md) |
 
 ### 尚未开始的任务
 
@@ -116,6 +116,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 - 2026-12-01 本机基线 `f667c36951a82716f3ffc857d1271c676df21ba0`：`npm run build` 通过；TASK-005 定向回归 56 通过、0 失败、4 个真实浏览器场景依授权条件跳过。完整 `npm test` 为 1,347 项、1,334 通过、1 失败、12 跳过；唯一失败 TEST-003 symlink 创建被 Windows 返回 `EPERM`。
 - 2026-12-01 TASK-005 本机隔离对照入口通过单测并以官方签名 Chrome 和新建临时 Profile 启动；无 CDP 预初始化进程退出码为 `2147483651`，测试未进入冷／预热 CDP 对照。这不是原始 CDP_TIMEOUT，尚无根因结论。详细记录见[本机诊断收据](task005-local-diagnostic-20261201.md)。
 - 2026-12-01 TASK-005 增加脱敏 stderr 类别摘要，并验证显式本机 opt-in 的 GPU 禁用变量；该变量未改变 Chrome 预热退出码。构建与三项诊断门控/摘要单测通过；独立代码审查无剩余发现。仍未获得根因证据。
+- 本轮未推送或创建 PR：现有 `.github/workflows/docs-check.yml` 对 `docs/**` 的 push 运行，TASK-005 PR 路由也会触发自动化工作流；当前开发指令禁止主动启动云端工作流。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录
