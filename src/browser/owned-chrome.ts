@@ -139,7 +139,12 @@ export type ChromeStartupStage='CHROME_SPAWN_RETURNED'|'FETCH_FAILED'|'FETCH_REF
   'CDP_TIMEOUT_PROBE_INCONCLUSIVE'|'CDP_PID_PROOF_STARTED'|
   'CDP_PID_PROOF_VERIFIED'|'CDP_PID_PROOF_REJECTED'|
   'CDP_WS_PROOF_STARTED'|'CDP_WS_PROOF_VERIFIED'|
-  'CDP_WS_PROOF_REJECTED'|'CDP_POST_VERSION_DEADLINE';
+  'CDP_WS_PROOF_REJECTED'|'CDP_POST_VERSION_DEADLINE'|
+  'CDP_WS_INPUT_REJECTED'|'CDP_WS_URL_REJECTED'|'CDP_WS_ABORTED'|
+  'CDP_WS_TIMEOUT'|'CDP_WS_SOCKET_OPEN'|'CDP_WS_GET_VERSION_SENT'|
+  'CDP_WS_UNSOLICITED_MESSAGE'|'CDP_WS_INVALID_RESPONSE'|
+  'CDP_WS_REMOTE_ERROR'|'CDP_WS_VERSION_MISMATCH'|'CDP_WS_VERSION_MATCHED'|
+  'CDP_WS_SEND_FAILED'|'CDP_WS_SOCKET_ERROR'|'CDP_WS_SOCKET_CLOSED';
 
 /** Only fixed, redacted transport labels. Never serialize an underlying
  * fetch/undici error, socket address, Chrome profile, process or user script.
@@ -770,7 +775,7 @@ export async function launchApprovedIsolatedChrome(
               }
               emitStage('CDP_WS_PROOF_STARTED');
               const handshake=await verifyCdpBrowserWebSocket(inspected.websocketUrl,
-                cfg.remoteDebuggingPort,binary.version,activeSignal);
+                cfg.remoteDebuggingPort,binary.version,activeSignal,emitStage);
               // Consent may be revoked during the asynchronous handshake.
               // A successful transport proof must never reactivate a cancelled launch.
               if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};

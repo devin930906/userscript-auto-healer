@@ -20,6 +20,18 @@ export function shouldDisableGpuForLocalProfileWarmup(
 }
 
 /**
+ * Permit the real owned-CDP fixture locally only with explicit opt-ins and a
+ * caller-provided temporary root. The test separately canonicalizes the root.
+ */
+export function shouldRunLocalOwnedChromeBootstrapDiagnostic(
+  platform:string,githubActions:string|undefined,localOptIn:string|undefined,
+  bootLogOptIn:string|undefined,runnerTemp:string|undefined
+):boolean{
+  return platform==='win32'&&githubActions!=='true'&&localOptIn==='true'&&
+    bootLogOptIn==='true'&&typeof runnerTemp==='string'&&runnerTemp.length>0;
+}
+
+/**
  * Reduce disposable test-owned Chrome stderr to fixed severity and category
  * labels. Raw chunks are processed in bounded windows and never returned or
  * written to disk; a partial line is retained only until the next chunk.

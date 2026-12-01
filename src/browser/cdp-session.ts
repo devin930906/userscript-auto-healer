@@ -265,57 +265,71 @@ export async function verifyWindowsLoopbackListenerPid(
 /** Perform a real, read-only Browser.getVersion CDP WebSocket roundtrip.
  * No Runtime.evaluate, website navigation, scripts, or GM APIs are invoked.
  */
+export type CdpWebSocketProofStage=
+  'CDP_WS_INPUT_REJECTED'|'CDP_WS_URL_REJECTED'|'CDP_WS_ABORTED'|
+  'CDP_WS_TIMEOUT'|'CDP_WS_SOCKET_OPEN'|'CDP_WS_GET_VERSION_SENT'|
+  'CDP_WS_UNSOLICITED_MESSAGE'|'CDP_WS_INVALID_RESPONSE'|
+  'CDP_WS_REMOTE_ERROR'|'CDP_WS_VERSION_MISMATCH'|'CDP_WS_VERSION_MATCHED'|
+  'CDP_WS_SEND_FAILED'|'CDP_WS_SOCKET_ERROR'|'CDP_WS_SOCKET_CLOSED';
+
 export async function verifyCdpBrowserWebSocket(
   websocketUrl:string,expectedPort:number,expectedVersion:string,
-  signal?:AbortSignal
+  signal?:AbortSignal,onDiagnosticStage?:(stage:CdpWebSocketProofStage)=>void
 ):Promise<boolean>{
+  const emit=(stage:CdpWebSocketProofStage):void=>{
+    try{onDiagnosticStage?.(stage);}catch{/* diagnostic only */}
+  };
+  const reject=(stage:CdpWebSocketProofStage):false=>{emit(stage);return false;};
   if(typeof websocketUrl!=='string'||typeof expectedVersion!=='string'||
      !/^\d+\.\d+\.\d+\.\d+$/.test(expectedVersion)||
      !Number.isInteger(expectedPort)||expectedPort<1024||expectedPort>65535)
-    return false;
+    return reject('CDP_WS_INPUT_REJECTED');
   let parsed:URL;
-  try{parsed=new URL(websocketUrl);}catch{return false;}
+  try{parsed=new URL(websocketUrl);}catch{return reject('CDP_WS_URL_REJECTED');}
   if(parsed.protocol!=='ws:'||parsed.hostname!=='127.0.0.1'||
      Number(parsed.port)!==expectedPort||parsed.username||parsed.password||
      parsed.search||parsed.hash||
      !/^\/devtools\/browser\/[a-zA-Z0-9-]{8,128}$/.test(parsed.pathname))
-    return false;
+    return reject('CDP_WS_URL_REJECTED');
   // Native consent revocation and owned-child exit must interrupt a
   // pending browser proof. The caller must never wait out the separate
   // four-second network deadline after its authority has been revoked.
-  if(signal?.aborted)return false;
+  if(signal?.aborted)return reject('CDP_WS_ABORTED');
   return new Promise(resolve=>{
     let client:WebSocket|undefined,settled=false;
     // An unsolicited matching-id message is not evidence that this client
     // actually issued Browser.getVersion. Refuse it before trusting identity.
     let requestSent=false;
-    const finish=(passed:boolean)=>{
+    const finish=(passed:boolean,stage?:CdpWebSocketProofStage)=>{
       if(settled)return;
       settled=true;clearTimeout(timer);
       signal?.removeEventListener('abort',onAbort);
+      if(stage)emit(stage);
       try{client?.close();}catch{ /* connecting/closed socket */ }
       resolve(passed);
     };
-    const onAbort=()=>finish(false);
-    const timer=setTimeout(()=>finish(false),4000);
+    const onAbort=()=>finish(false,'CDP_WS_ABORTED');
+    const timer=setTimeout(()=>finish(false,'CDP_WS_TIMEOUT'),4000);
     signal?.addEventListener('abort',onAbort,{once:true});
-    if(signal?.aborted){finish(false);return;}
+    if(signal?.aborted){finish(false,'CDP_WS_ABORTED');return;}
     try{
       const socket=new WebSocket(websocketUrl);
       client=socket;
       socket.addEventListener('open',()=>{
         // close() may throw while the WebSocket is CONNECTING. Its late open
         // event must not send CDP commands after cancellation or timeout.
-        if(settled||signal?.aborted)return;
+        if(settled||signal?.aborted){finish(false,'CDP_WS_ABORTED');return;}
+        emit('CDP_WS_SOCKET_OPEN');
         try{
           socket.send(JSON.stringify({id:1,method:'Browser.getVersion'}));
           requestSent=true;
-        }catch{finish(false);}
+          emit('CDP_WS_GET_VERSION_SENT');
+        }catch{finish(false,'CDP_WS_SEND_FAILED');}
       });
       socket.addEventListener('message',event=>{
         // No CDP command was sent: a matching id/product can only be an
         // unsolicited server message, never an authenticated roundtrip.
-        if(!requestSent){finish(false);return;}
+        if(!requestSent){finish(false,'CDP_WS_UNSOLICITED_MESSAGE');return;}
         try{
           // Browser.getVersion uses a tiny JSON text response. Never coerce
           // arbitrary WebSocket event payload objects or parse an unbounded
@@ -323,7 +337,7 @@ export async function verifyCdpBrowserWebSocket(
           const frame:unknown=event.data;
           if(typeof frame!=='string'||frame.length>16384||
              Buffer.byteLength(frame,'utf8')>16384){
-            finish(false);return;
+            finish(false,'CDP_WS_INVALID_RESPONSE');return;
           }
           const payload=JSON.parse(frame) as {
             id?:unknown;result?:{product?:unknown};error?:unknown
@@ -332,15 +346,19 @@ export async function verifyCdpBrowserWebSocket(
           // A protocol error key is an error even when its JSON value is
           // null, false, zero or empty. A forged matching product must not
           // turn such an envelope into owned-browser identity evidence.
-          finish(!Object.prototype.hasOwnProperty.call(payload,'error') && (
-            payload.result?.product==='Chrome/'+expectedVersion||
-            payload.result?.product==='HeadlessChrome/'+expectedVersion
-          ));
-        }catch{finish(false);}
+          if(Object.prototype.hasOwnProperty.call(payload,'error')){
+            finish(false,'CDP_WS_REMOTE_ERROR');return;
+          }
+          const matched=payload.result?.product==='Chrome/'+expectedVersion||
+            payload.result?.product==='HeadlessChrome/'+expectedVersion;
+          finish(matched,matched?'CDP_WS_VERSION_MATCHED':
+            typeof payload.result?.product==='string'
+              ?'CDP_WS_VERSION_MISMATCH':'CDP_WS_INVALID_RESPONSE');
+        }catch{finish(false,'CDP_WS_INVALID_RESPONSE');}
       });
-      socket.addEventListener('error',()=>finish(false));
-      socket.addEventListener('close',()=>finish(false));
-    }catch{finish(false);}
+      socket.addEventListener('error',()=>finish(false,'CDP_WS_SOCKET_ERROR'));
+      socket.addEventListener('close',()=>finish(false,'CDP_WS_SOCKET_CLOSED'));
+    }catch{finish(false,'CDP_WS_SOCKET_ERROR');}
   });
 }
 
