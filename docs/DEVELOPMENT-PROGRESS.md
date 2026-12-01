@@ -128,6 +128,8 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 - 2026-12-01 在本机 Windows 10 Pro x64 使用 `package-lock.json` 锁定的 Electron 44.9.1。归档 SHA-256 与 Electron 依赖附带的清单一致。`npm run build` 通过，实际运行 `--uahtest-shell-only` 后退出码 0，回执确认 preload IPC、渲染沙盒、自动修复关闭和临时 userData 归属。此证据适用于源码基线 `1de15c7690161171a18aa232be778f5483ebabd8` 的本机桌面启动。
 - 同一代码基线的 Tampermonkey 适配、安装预检和 GM 探针定向回归 78 通过、0 失败、2 条件跳过。独立的 Chrome Browser MCP 实测确认真实 Chrome 158.0.8127.89、Tampermonkey 5.5.1（MV3）及目标站点权限；获准脚本执行一次真实删除业务，唯一测试对象删除请求返回 HTTP 200，回查返回 HTTP 404。临时对话和标签已清理，既有草稿恢复后经刷新核对。该外部浏览器正例尚不构成桌面产品的完整 TEST-017/018 收据。
 - 在同一源码基线复用 `poc/windows-tampermonkey-cloud.cjs` 执行本机独立临时 Profile 对照。CRX3 校验器 5 项通过。Chromium 141.0.7390.37 实际加载了开发者签名与运行时 ID 一致的 Tampermonkey 5.5.1。`document-idle` 的 `native-gm`、`product-original`、`product-candidate` 均在临时 userscript 的安装确认未出现处失败。原件和候选两个用例已取得产品导入、只读检查及手工导出的阶段收据，后续 GM、注入和业务断言未执行。没有将本机扩展分发验证记作 Chrome Web Store 安装证明。
+- 2026-12-01 以 Chromium 141 与 145 分别复核同一签名 Tampermonkey 5.5.1 临时脚本安装。两版本均未出现安装确认页。141 记录到 HTTP 200 后触发下载，管理页在 15 秒内始终无可见控件。145 也未识别到管理控件，根因及产品注入、GM 和业务验收仍待验证。详见 [Issue #486](https://github.com/devin930906/userscript-auto-healer/issues/486)。
+- 2026-12-01 以编译基线 e0ed4d05300abba39117d8996dd063eae2dda558 和实际 Electron 载荷，用经过发行者数字签名校验的便携 Inno Setup 6.7.3 编译生产安装模板。同期诊断 ZIP 的 160 个文件均通过逐文件 SHA-256 比对。编译产物、散列和验收缺口见 [Issue #609](https://github.com/devin930906/userscript-auto-healer/issues/609)。冻结候选及正式运行验收仍待执行。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录
