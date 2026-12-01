@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { access, lstat, mkdtemp, mkdir, open, realpath, rm, writeFile } from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, win32 } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -11,7 +12,7 @@ import { openApprovedTarget, type TargetNavigationStage } from '../../src/browse
 import {observeApprovedDom} from '../../src/observe/dom-observer';
 import { prepareApprovedIsolatedProfile, preflightChrome } from '../../src/browser/chrome-launcher';
 import { createServer } from 'node:http';
-import { execFile, spawn } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import {PassThrough} from 'node:stream';
 import { promisify } from 'node:util';
 import { parseWindowsLoopbackListeners, resolveWindowsNetstatExecutable } from '../../src/browser/cdp-session';
@@ -252,11 +253,26 @@ test('TASK-005: explicit local headless Chrome diagnostic is confined to its tem
     typeof import('../../src/browser/chrome-launcher');
   const cdp=require('../../src/browser/cdp-session') as
     typeof import('../../src/browser/cdp-session');
-  const root=await realpath(await mkdtemp(join(tmpdir(),'uah-local-chrome-diagnostic-')));
+  const runId=randomUUID().replace(/-/g,'');
+  const rootPath=join(tmpdir(),'uah-task005-local-'+runId);
+  await mkdir(rootPath);
+  await writeFile(join(rootPath,'.uah-task005-local-diagnostic-run'),runId,{flag:'wx'});
+  const root=await realpath(rootPath);
   const profile=join(root,'profile');
   await mkdir(profile);
+  const outsideRootId=randomUUID().replace(/-/g,'');
+  const outsideRoot=join(process.cwd(),'uah-task005-local-'+outsideRootId);
+  await mkdir(outsideRoot);
+  const outsideProfile=join(outsideRoot,'existing-profile');
+  await mkdir(outsideProfile);
+  const staleRootId=randomUUID().replace(/-/g,'');
+  const staleRoot=join(tmpdir(),'uah-task005-local-'+staleRootId);
+  await mkdir(staleRoot);
+  const staleProfile=join(staleRoot,'existing-profile');
+  await mkdir(staleProfile);
   const cfg=config('C:\\synthetic\\chrome.exe',profile,12174);
   const saved={actions:process.env.GITHUB_ACTIONS,local:process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC,
+    runId:process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID,
     runnerTemp:process.env.RUNNER_TEMP};
   let selectedConfig=cfg;
   let spawnCount=0;
@@ -269,6 +285,7 @@ test('TASK-005: explicit local headless Chrome diagnostic is confined to its tem
   try{
     delete process.env.GITHUB_ACTIONS;
     process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC='true';
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID=runId;
     process.env.RUNNER_TEMP=root;
     t.mock.method(launcher,'preflightChrome',async()=>(
       ({ok:true as const,status:'PATH_AND_PORT_CHECKED_ONLY' as const,
@@ -294,7 +311,7 @@ test('TASK-005: explicit local headless Chrome diagnostic is confined to its tem
     t.mock.method(cdp,'verifyCdpBrowserWebSocket',async()=>true);
     t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify({
       Browser:'Chrome/155.0.1.1',
-      webSocketDebuggerUrl:'ws://127.0.0.1:12174/devtools/browser/abcdefgh-1234'
+      webSocketDebuggerUrl:`ws://127.0.0.1:${selectedConfig.remoteDebuggingPort}/devtools/browser/abcdefgh-1234`
     })));
 
     session=await launchApprovedIsolatedChrome(cfg,{userApproved:true,testHeadless:true});
@@ -312,18 +329,99 @@ test('TASK-005: explicit local headless Chrome diagnostic is confined to its tem
       {userApproved:true,testHeadless:true});
     assert.deepEqual(denied,{ok:false,code:'NOT_AUTHORIZED'});
     assert.equal(spawnCount,1,'a local diagnostic must never launch outside its temporary root');
+
+    // A caller cannot widen the test root by pointing RUNNER_TEMP at a
+    // workspace directory that contains an existing Profile.
+    process.env.RUNNER_TEMP=outsideRoot;
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID=outsideRootId;
+    selectedConfig=config('C:\\synthetic\\chrome.exe',outsideProfile,12176);
+    const outsideTempRoot=await launchApprovedIsolatedChrome(selectedConfig,
+      {userApproved:true,testHeadless:true});
+    if(outsideTempRoot.ok)outsideTempRoot.stop();
+    assert.deepEqual(outsideTempRoot,{ok:false,code:'NOT_AUTHORIZED'});
+    assert.equal(spawnCount,1,'RUNNER_TEMP must remain under the system temp directory');
+
+    // A pre-existing Profile inside a correctly named system temp root is still
+    // rejected unless this run created the matching isolation marker.
+    process.env.RUNNER_TEMP=await realpath(staleRoot);
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID=staleRootId;
+    selectedConfig=config('C:\\synthetic\\chrome.exe',staleProfile,12178);
+    const staleTempRoot=await launchApprovedIsolatedChrome(selectedConfig,
+      {userApproved:true,testHeadless:true});
+    if(staleTempRoot.ok)staleTempRoot.stop();
+    assert.deepEqual(staleTempRoot,{ok:false,code:'NOT_AUTHORIZED'});
+    assert.equal(spawnCount,1,'a pre-existing Profile cannot reuse a run-specific temp root');
   }finally{
     if(session?.ok)session.stop();
     t.mock.reset();
     for(const [key,value] of [
       ['GITHUB_ACTIONS',saved.actions],
       ['UAH_TEST_LOCAL_CHROME_DIAGNOSTIC',saved.local],
+      ['UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID',saved.runId],
       ['RUNNER_TEMP',saved.runnerTemp]
     ] as const){
       if(value===undefined)delete process.env[key];
       else process.env[key]=value;
     }
     await rm(root,{recursive:true,force:true}).catch(()=>undefined);
+    await rm(outsideRoot,{recursive:true,force:true}).catch(()=>undefined);
+    await rm(staleRoot,{recursive:true,force:true}).catch(()=>undefined);
+  }
+});
+
+test('TASK-005: local diagnostic wrapper accepts TAP success and rejects skip',async t=>{
+  if(process.platform!=='win32')return t.skip('Windows PowerShell integration only');
+  const pwsh=spawnSync('where.exe',['pwsh'],{encoding:'utf8'});
+  const pwshPath=pwsh.status===0?pwsh.stdout.split(/\r?\n/)[0]?.trim():undefined;
+  if(!pwshPath)return t.skip('PowerShell 7 is unavailable');
+
+  const harness=await mkdtemp(join(tmpdir(),'uah-task005-wrapper-test-'));
+  const repository=join(harness,'repo');
+  const scripts=join(repository,'scripts');
+  const nodeModules=join(repository,'node_modules');
+  const distTests=join(repository,'dist','tests','browser');
+  await Promise.all([
+    mkdir(scripts,{recursive:true}),
+    mkdir(nodeModules,{recursive:true}),
+    mkdir(distTests,{recursive:true})
+  ]);
+  const scriptPath=join(scripts,'Invoke-Task005LocalDiagnostic.ps1');
+  await writeFile(join(repository,'package.json'),JSON.stringify({
+    name:'task005-wrapper-fixture',
+    scripts:{build:'node scripts/mock-build.js'}
+  }));
+  await writeFile(join(scripts,'mock-build.js'),'process.exit(0);\n');
+  await writeFile(join(distTests,'owned-chrome.test.js'),[
+    "const {test}=require('node:test');",
+    "test('TASK-005/TEST-006/008/009: cold-versus-preinitialized profile',t=>{if(process.env.UAH_TASK005_WRAPPER_SKIP==='true')t.skip('No official Chrome binary on runner');});",
+    ''
+  ].join('\n'));
+  await writeFile(scriptPath,readFileSync(
+    join(process.cwd(),'scripts','Invoke-Task005LocalDiagnostic.ps1')));
+
+  const env={...process.env};
+  delete env.GITHUB_ACTIONS;
+  delete env.GITHUB_EVENT_NAME;
+  delete env.NODE_TEST_CONTEXT;
+  try{
+    const skipped=spawnSync(pwshPath,[
+      '-NoLogo','-NoProfile','-File',scriptPath
+    ],{encoding:'utf8',env:{...env,UAH_TASK005_WRAPPER_SKIP:'true'},cwd:harness,timeout:30000});
+    assert.equal(skipped.error,undefined,skipped.error?.message);
+    assert.match(skipped.stdout+skipped.stderr,/No official Chrome binary on runner/);
+    assert.equal(skipped.status,1,
+      'a zero-exit skipped Node test must not be accepted as a successful profile comparison');
+    assert.match(skipped.stdout,/ok 1 - TASK-005\/TEST-006\/008\/009: cold-versus-preinitialized profile # SKIP/);
+
+    const passed=spawnSync(pwshPath,[
+      '-NoLogo','-NoProfile','-File',scriptPath
+    ],{encoding:'utf8',env:{...env,UAH_TASK005_WRAPPER_SKIP:'false'},cwd:harness,timeout:30000});
+    assert.equal(passed.error,undefined,passed.error?.message);
+    assert.equal(passed.status,0,
+      `a non-skipped TAP test must pass the wrapper: ${passed.stderr}`);
+    assert.match(passed.stdout,/ok 1 - TASK-005\/TEST-006\/008\/009: cold-versus-preinitialized profile\s*$/m);
+  }finally{
+    await rm(harness,{recursive:true,force:true}).catch(()=>undefined);
   }
 });
 

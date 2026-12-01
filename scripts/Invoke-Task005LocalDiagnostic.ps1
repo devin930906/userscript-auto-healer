@@ -4,12 +4,12 @@
 # 1. 使用 $PSScriptRoot 定位仓库根目录，避免从其他当前目录启动时找不到项目文件。
 # 2. 拒绝在 GitHub Actions Runner 中运行；本脚本只用于用户要求的本机诊断。
 # 3. 检查锁定依赖已存在，然后运行项目构建，确保诊断使用当前源码生成的 dist 文件。
-# 4. 在 Windows 临时目录下创建唯一诊断根目录，并通过 Node.js fs/promises.realpath
-#    取得与诊断用例相同的规范路径，避免 PowerShell 路径别名导致安全检查误拒绝。
+# 4. 在 Windows 系统临时目录下创建唯一诊断根目录和本次随机标记，再通过 Node.js
+#    fs/promises.realpath 取得规范路径，避免路径别名误拒绝并防止复用旧 Profile。
 # 5. 默认运行冷／预热 Profile 对照；指定 -OwnedChromeBootstrap 时，直接运行正式
 #    TEST-006/008/009 的隔离自管 Chrome/CDP 测试，使用全新临时 Profile 并收集限量的
 #    启动阶段、Profile 标记和 DevTools stderr 标记。两种模式都只运行一个测试用例。
-# 6. 只在本脚本进程中设置本机诊断开关和隔离临时根目录，不伪装 Actions 环境。正式
+# 6. 只在本脚本进程中设置本机诊断开关、随机凭证和隔离临时根目录，不伪装 Actions 环境。正式
 #    Chrome 启动仍要求显式授权、签名 Chrome、独立临时 Profile、回环端点归属验证、
 #    WebSocket 身份验证和原有 20 秒 CDP 启动期限。
 # 7. 保存测试退出码，恢复本进程原有环境变量，并只清理本脚本创建且确认位于系统临时
@@ -19,6 +19,7 @@
 # - $PSScriptRoot：本 .ps1 所在的 scripts 目录；所有仓库路径均从此处推导。
 # - $repositoryRoot：仓库根目录，作为 npm 与 Node.js 命令的工作目录。
 # - $diagnosticRoot：本轮唯一临时目录；不使用用户 Chrome Profile 或脚本数据。
+# - $diagnosticRunId：本次随机凭证；目录名与标记文件必须都匹配才可启用本机隔离启动。
 # - $canonicalDiagnosticRoot：Node.js 回读得到的规范化临时目录，用作 RUNNER_TEMP。
 # - $savedEnvironment：保存后还原本进程中相关环境变量，避免诊断开关泄漏到后续操作。
 # - $environmentSnapshotReady：只有完整保存原环境后才允许 finally 进行恢复或清理。
@@ -66,6 +67,7 @@ $environmentNames = @(
     'GITHUB_EVENT_NAME',
     'RUNNER_TEMP',
     'UAH_TEST_LOCAL_CHROME_DIAGNOSTIC',
+    'UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID',
     'UAH_TEST_CHROME_PROFILE_PREINIT_COMPARE',
     'UAH_TEST_CHROME_PROFILE_PREINIT_DISABLE_GPU',
     'UAH_TEST_CHROME_CPU_PRESSURE',
@@ -121,11 +123,22 @@ try {
         throw "项目构建失败，npm 退出码：$resultCode。"
     }
 
+    $diagnosticRunId = [guid]::NewGuid().ToString('N')
     $diagnosticRoot = Join-Path ([System.IO.Path]::GetTempPath()) (
-        'uah-task005-local-' + [guid]::NewGuid().ToString('N')
+        'uah-task005-local-' + $diagnosticRunId
     )
+    if (Test-Path -LiteralPath $diagnosticRoot) {
+        throw '本次随机诊断目录已经存在；拒绝复用可能含旧 Profile 的目录。'
+    }
     [System.IO.Directory]::CreateDirectory($diagnosticRoot) | Out-Null
+    $runMarkerPath = Join-Path $diagnosticRoot '.uah-task005-local-diagnostic-run'
+    [System.IO.File]::WriteAllText(
+        $runMarkerPath,
+        $diagnosticRunId,
+        [System.Text.UTF8Encoding]::new($false)
+    )
     $env:RUNNER_TEMP = $diagnosticRoot
+    $env:UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID = $diagnosticRunId
 
     # 与测试中的 fs/promises.realpath 保持同一规范化规则，避免 8.3 短路径或目录别名误判。
     $canonicalDiagnosticRoot = node -e "require('node:fs/promises').realpath(process.env.RUNNER_TEMP).then(x=>process.stdout.write(x))"
@@ -175,8 +188,29 @@ try {
     else {
         $testPattern = 'TASK-005/TEST-006/008/009: cold-versus-preinitialized profile'
         Write-Output 'TASK-005 本机诊断：运行隔离冷／预热 Profile 对照。'
-        node --test --test-concurrency=1 "--test-name-pattern=$testPattern" dist/tests/browser/owned-chrome.test.js
-        $resultCode = $LASTEXITCODE
+        # 必须读取 TAP 结果；Node 测试被跳过时退出码仍为 0，不能据此记为诊断通过。
+        $testOutput = @(
+            node --test --test-reporter=tap --test-concurrency=1 `
+                "--test-name-pattern=$testPattern" `
+                dist/tests/browser/owned-chrome.test.js 2>&1
+        )
+        $nodeExitCode = $LASTEXITCODE
+        $testOutput | ForEach-Object { Write-Output $_ }
+        if ($nodeExitCode -ne 0) {
+            $resultCode = $nodeExitCode
+        }
+        else {
+            $testText = $testOutput -join [Environment]::NewLine
+            $expectedOkLine = 'ok 1 - ' + [regex]::Escape($testPattern)
+            if ($testText -notmatch "(?m)^$expectedOkLine\s*$" -or
+                $testText -match '(?m)^ok 1 - .*# SKIP') {
+                $resultCode = 1
+                Write-Error '冷／预热 Profile 对照被跳过或没有产生预期 TAP 通过行。'
+            }
+            else {
+                $resultCode = 0
+            }
+        }
     }
 }
 catch {

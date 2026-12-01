@@ -3,11 +3,12 @@
  * injection, GM API support or script repair; those are separate product gates.
  */
 import { spawn, type ChildProcess, type StdioOptions } from 'node:child_process';
-import {lstat,realpath} from 'node:fs/promises';
+import {lstat,readFile,realpath} from 'node:fs/promises';
 import type {Readable,Writable} from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { performance } from 'node:perf_hooks';
 import {types as nodeTypes} from 'node:util';
+import { tmpdir } from 'node:os';
 import {isAbsolute,join,relative,resolve,sep,win32} from 'node:path';
 import { preflightChrome, inspectWindowsChromeBinary } from './chrome-launcher';
 import { inspectCdpVersion, verifyWindowsLoopbackListenerPid, findWindowsLoopbackListenerPid, verifyCdpBrowserWebSocket, requestVerifiedCdpBrowserClose, type ListenerOwnerResult } from './cdp-session';
@@ -313,6 +314,35 @@ async function validateRunnerTempDirectory(
   return {path:canonicalPath,runnerTemp:canonicalRoot};
  }catch{return null;}
 }
+/** Local headless diagnostics must use a fresh, uniquely named directory
+ * directly under this machine's real system temp root. RUNNER_TEMP is normally
+ * runner-controlled in Actions, but locally it is caller-controlled and must
+ * not be allowed to bless an existing Profile elsewhere on disk.
+ */
+async function validateLocalDiagnosticRunnerTempRoot(
+ runnerTemp:string|undefined,
+ runId:string|undefined
+):Promise<string|null>{
+ try{
+  const normalizedRunId=runId?.toLowerCase();
+  if(process.platform!=='win32'||!runnerTemp||!isCanonicalWindowsPath(runnerTemp)||
+     !normalizedRunId||! /^[0-9a-f]{32}$/.test(normalizedRunId)||
+     win32.basename(runnerTemp).toLowerCase()!==`uah-task005-local-${normalizedRunId}`)
+    return null;
+  const [systemTemp,root]=await Promise.all([realpath(tmpdir()),realpath(runnerTemp)]);
+  if(!isCanonicalWindowsPath(systemTemp)||!isCanonicalWindowsPath(root)||
+     !sameWindowsPath(runnerTemp,root)||!isStrictWindowsDescendant(systemTemp,root)||
+     !await hasNoWindowsReparseComponents(systemTemp)||
+     !await hasNoWindowsReparseComponents(root))return null;
+  const info=await lstat(root);
+  if(!info.isDirectory()||info.isSymbolicLink())return null;
+  const markerPath=join(root,'.uah-task005-local-diagnostic-run');
+  const markerInfo=await lstat(markerPath);
+  if(!markerInfo.isFile()||markerInfo.isSymbolicLink()||
+     await readFile(markerPath,'utf8')!==normalizedRunId)return null;
+  return root;
+ }catch{return null;}
+}
 /** Only references actually issued by this process can open CDP targets.
  * A serialized/forged success-shaped result is not an authorized session.
  */
@@ -581,8 +611,15 @@ export async function launchApprovedIsolatedChrome(
   if(checked.testHeadless===true&&process.env.GITHUB_ACTIONS!=='true'){
     if(process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC!=='true')
       return {ok:false,code:'NOT_AUTHORIZED'};
+    const localRoot=await awaitPrelaunchCheckOrRevocation(
+      validateLocalDiagnosticRunnerTempRoot(
+        process.env.RUNNER_TEMP,process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID),
+      checked.signal);
+    if(localRoot.aborted)return {ok:false,code:'ABORTED'};
+    if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
+    if(!localRoot.value)return {ok:false,code:'NOT_AUTHORIZED'};
     const localProfile=await awaitPrelaunchCheckOrRevocation(
-      validateRunnerTempDirectory(preflight.config.userDataDir,process.env.RUNNER_TEMP),
+      validateRunnerTempDirectory(preflight.config.userDataDir,localRoot.value),
       checked.signal);
     if(localProfile.aborted)return {ok:false,code:'ABORTED'};
     if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
