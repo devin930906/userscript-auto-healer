@@ -46,6 +46,8 @@ git diff --check
 
 npm test 已运行构建。文档验证器和 Fence 自测不代表 GitHub PR 检查或产品功能通过。每次执行记录命令、环境版本、退出码、结果摘要和提交 SHA。
 
+Windows 全量测试的 TEST-003 要求执行账号能在隔离临时目录创建文件符号链接。若该步骤返回 `EPERM`，先以临时文件确认执行账号的实际能力，再在具备所需能力的本机测试会话完整重跑。两次结果分别记录，保留原测试及断言。
+
 Windows 项目脚本自测及候选构建入口如下：
 
 ~~~powershell
@@ -55,6 +57,8 @@ pwsh -NoProfile -File .\scripts\windows-package-candidate.ps1
 ~~~
 
 运行前核实当前脚本内容、npm run build 已完成、Electron Windows runtime 与 Inno Setup 6 ISCC.exe 可用，候选输出和 userData 处于可丢弃的隔离位置。候选构建不会生成 Stable Release。取得对应授权、核对冻结提交和适用门禁后，全本地模式可在实际 Windows 运行环境执行 [生产打包脚本](../scripts/windows-package-production.ps1)，全云端模式由登记的工作流执行。构建与 GitHub Release 发布分别核对授权。
+
+重定位自测要求本机测试会话可读取 Windows CIM 进程信息，并在新建临时目录中启动测试自有的临时进程。该自测和校验值自测覆盖候选打包逻辑。生成并验收实际 EXE/ZIP 时，还须按后文核对软件产物、干净环境运行及用户数据行为。
 
 ### 云端与本地开发验证
 

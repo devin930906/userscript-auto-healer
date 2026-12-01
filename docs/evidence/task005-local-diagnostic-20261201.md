@@ -50,6 +50,19 @@
 - stderr 只输出固定类别：一例为 `fatal=true`、`fatalCategories=[GPU]`、`errorCategories=[GPU,PROFILE,SANDBOX,OTHER]`；受限来源前缀未识别来源类别。原始 stderr、端点、PID、路径和 CDP 回复均未保存或输出。
 - 最新诊断实现提交 `873e3fb`，本机分支仍基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`。`npm run build` 通过；七项定向测试通过；PowerShell 7 的互斥参数/环境恢复探针通过；独立审查无剩余发现。没有改变 Chrome 启动参数、20 秒期限、PID/HTTP/WebSocket 所有权检查或测试强度。
 
+### 同一代码在获准本机执行身份下的复验（2026-12-01）
+
+- 复验基线为 `8d2486c310e0dd366842c1041afcb73b1a1ba809`。环境为 Windows 10 Pro x64（19045）、PowerShell 7.6.9、Node.js 26.12.1、npm 11.20.0。使用已有签名 Chrome 和新建临时 Profile。
+- `pwsh -NoLogo -NoProfile -File .\scripts\Invoke-Task005LocalDiagnostic.ps1 -OwnedChromeBootstrap` 退出码 0，1 项通过、0 失败、0 跳过。观察到启动标记，CDP 版本在 `t2` 解析，固定端口标记为 `state=1 endpointMarker=0`。
+- `pwsh -NoLogo -NoProfile -File .\scripts\Invoke-Task005LocalDiagnostic.ps1` 退出码 0，1 项通过、0 失败、0 跳过。无 CDP 预热 Chrome 退出码 0。冷 Profile 与预热 Profile 均得到 `OWNED_CDP_BROWSER_VERIFIED`，并验证 PID 与浏览器 WebSocket 身份。
+
+| Profile | CDP 版本解析时间桶 | `FETCH_REFUSED` 次数 | PID 归属 | 浏览器 WebSocket 身份 |
+| --- | --- | --- | --- | --- |
+| 冷启动 | `t3` | 10 | 通过 | 通过 |
+| 预初始化后启动 | `t1` | 3 | 通过 | 通过 |
+
+- 两组均使用测试独占的临时 Profile。这组对照只记录当前本机执行条件下的成功样本。历史 `CDP_TIMEOUT` 未复现，其因果根因和修复仍待同类失败证据。
+
 ## 远端与当前状态
 
 > 本节是记录撰写时的状态快照（本机阶段提交 `873e3fb`），不代表当前远端状态。该记录随后已纳入 PR #984；当前远端状态以进度文档和 PR 实时页面为准。
@@ -60,5 +73,5 @@
 
 ## 下一执行点
 
-- 原始历史 `CDP_TIMEOUT` 仍无因果根因；本机真实 TEST-006/008/009 已进入 CDP 版本/PID 证明，但后续 WebSocket 或标签创建阶段出现不同错误。本机 OS CIM 返回 Access denied，事件日志也无可用记录。
+- 原始 `CDP_TIMEOUT` 仍无因果根因。沙盒样本的 WebSocket 或标签创建错误已按原来的失败阶段保留，获准的本机账号已通过隔离启动和冷／预热对照。沙盒 CIM 查询失败的记录适用于当时的执行身份。
 - 只有取得与原始 TASK-005 现象相符的可复现证据后，才进入生产启动修复。若当前本机证据边界不变，转向不依赖 TASK-005 的已授权必要 Issue；TASK-007 仍需真实授权的 Tampermonkey Profile、脚本及业务断言输入。

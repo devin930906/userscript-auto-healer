@@ -34,15 +34,15 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 ### 自动化验证完成度
 
-**0 / 28（0.00%）**。分母为 TEST-001 至 TEST-028 的 28 个必要验收编号，当前尚未建立对冻结候选逐项有效的自动化完整验收收据。本阶段按 [测试质量计划](TEST-QUALITY-PLAN.md) 维护每项适用自动验证；同一测试编号的多个命令合并为一项。主干的历史 Node、类型检查和 Electron 机器结果列于「最近验证与完成证据」，作为继续开发的实测依据。
+**0 / 28（0.00%）**，剩余 **28 / 28（100.00%）**。分母为 TEST-001 至 TEST-028 的 28 个必要验收编号，当前尚未建立对冻结候选逐项有效的自动化完整验收收据。本阶段按 [测试质量计划](TEST-QUALITY-PLAN.md) 维护每项适用自动验证；同一测试编号的多个命令合并为一项。主干及任务分支的测试证据列于「最近验证与完成证据」。
 
 ### 人工验收完成度
 
-**0 / 8（0.00%）**。分母为 [最终人工验收](FINAL-MANUAL-ACCEPTANCE.md) 的 8 项必要人工验收。正式集中验收尚未开始，完成后仅纳入对最终候选实际通过且附签署或证据的项目。
+**0 / 8（0.00%）**，剩余 **8 / 8（100.00%）**。分母为 [最终人工验收](FINAL-MANUAL-ACCEPTANCE.md) 的 8 项必要人工验收。正式集中验收尚未开始，完成后仅纳入对最终候选实际通过且附签署或证据的项目。
 
 ### Stable 发布验收完成度
 
-**0 / 11（0.00%）**。现行门禁为 GATE-001 至 GATE-011，下一次 Stable 尚无满足完整条件的候选 SHA 和签署。旧发布、PoC 和阶段候选仍保留其原有验证范围。
+**0 / 11（0.00%）**，剩余 **11 / 11（100.00%）**。现行门禁为 GATE-001 至 GATE-011，下一次 Stable 尚无满足完整条件的候选 SHA 和签署。旧发布、PoC 和阶段候选仍保留其原有验证范围。
 
 ### 全部任务数量统计
 
@@ -82,7 +82,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 受阻 | 草稿 [#984](https://github.com/devin930906/userscript-auto-healer/pull/984)；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 分支 `codex/task005-local-stable-20261201` 已同步至 GitHub，基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`；PR #984 保持 Draft，Issue #510 保持 Open | 本机隔离 Chrome 到达 CDP 版本/PID 阶段后出现不同 WebSocket/标签创建失败；原始 `CDP_TIMEOUT` 未复现。只在取得同条件可复现失败或等价因果证据后再修改产品启动逻辑 | 2026-12-01 | [本机诊断收据](evidence/task005-local-diagnostic-20261201.md) |
+| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 受阻 | 草稿 [#984](https://github.com/devin930906/userscript-auto-healer/pull/984)；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 分支 `codex/task005-local-stable-20261201`，基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`。本机复验基线 `8d2486c310e0dd366842c1041afcb73b1a1ba809` | 自管 Chrome 启动与冷／预热 Profile 对照通过。历史 `CDP_TIMEOUT` 未复现，仍需同类可复现失败或等价因果证据 | 2026-12-01 | [本机诊断收据](evidence/task005-local-diagnostic-20261201.md) |
 | TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 受阻 | 无本轮开放 PR；历史交接 [#979](https://github.com/devin930906/userscript-auto-healer/pull/979) | 本机离线测试目标代码基线 `c7b407c`，未改 TASK-007 代码 | 本轮 `npm run build` 通过；9 项离线管理器测试累计 169 通过、0 失败、3 个 Actions 专用真实 Chrome 场景跳过。仍需用户授权的真实 Profile、实际脚本及可重复 broken/fixed 业务断言；本轮未操作浏览器 Profile 或安装/修改扩展 | 2026-12-01 | 本轮测试命令及 [MANUAL-001/002](FINAL-MANUAL-ACCEPTANCE.md) |
 | TASK-008 | [#980](https://github.com/devin930906/userscript-auto-healer/issues/980) | 故障分类与日志 | 受阻 | 见任务明细 | 尚无最终验收 SHA | 需 TASK-007 真实管理器诊断源 | 2026-11-30 | [任务明细](DEVELOPMENT-PLAN.md) |
 | TASK-009 | [#487](https://github.com/devin930906/userscript-auto-healer/issues/487) | 诊断至保守候选 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-008 的产品诊断证据 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
@@ -122,6 +122,9 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 - 本机真实隔离 TEST-006/008/009 入口执行后可解析 CDP 版本并通过 PID 证明；多次运行分别在 Browser WebSocket 证明或 Target.createTarget 标签创建阶段失败。失败 stderr 摘要为固定类别，未保留原始内容；原始 `CDP_TIMEOUT` 未复现。最新诊断提交 `873e3fb`；build、七项定向测试、PowerShell 7 环境恢复探针和独立复审通过。
 - 2026-12-01 在代码/测试基线 `c7b407c` 执行 `npm run build` 通过；本机运行九项 Tampermonkey 管理器/日志/CI 矩阵检查，共 172 个测试：169 通过、0 失败、3 跳过。跳过项均为仅限专用 Windows Actions 执行的真实 Chrome/CRX 场景；该结果验证本机自动化阶段，不证明真实用户 Tampermonkey、脚本或业务通过。
 - 已将 TASK-005 本机分支推送至 GitHub，并建立草稿 PR #984（`Refs #510`，不自动关闭 Issue）。推送和 PR 自动触发的检查由 GitHub 按工作流规则运行；本地没有手动派发或重跑 Actions。PR 的最新 head/check 状态以 GitHub 实时页为准。
+- 2026-12-01 在本机 Windows 10 Pro x64（19045）、Node.js 26.12.1、npm 11.20.0、PowerShell 7.6.9，使用基线 `8d2486c310e0dd366842c1041afcb73b1a1ba809` 复核权限差异。最小文件符号链接探针在沙盒返回 `EPERM`，在本机获准执行账号创建和回读成功。后者运行 `npm test`（含构建），1,352 项共 1,340 通过、0 失败、12 条件跳过。原 TEST-003 文件符号链接断言通过。未更改系统权限。
+- 同一基线执行 `scripts/test-windows-portable-relocation.ps1` 和 `scripts/test-windows-candidate-checksums.ps1`，两项本机自测均以退出码 0 结束。覆盖本机 CIM 查询、进程退出、文件锁与搬移，以及候选校验清单正反例。下一次 Stable 的实际 EXE、ZIP 及其运行验收仍依 TASK-019/020 的前置依赖和冻结候选执行。
+- 同一基线在获准的本机账号运行 `Invoke-Task005LocalDiagnostic.ps1` 的自管启动及冷／预热两种模式，各 1 通过、0 失败、0 跳过。冷 Profile 的 CDP 版本在 `t3` 解析，预热 Profile 在 `t1` 解析，两组通过 PID 与 WebSocket 身份验证。当前收据保留历史间歇性 `CDP_TIMEOUT` 为未复现。详见[本机诊断收据](evidence/task005-local-diagnostic-20261201.md)。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录
@@ -131,6 +134,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 | 2026-11-30 | 核对工程基线与进度 | 21 项必要任务中有 5 项满足各自工程交付范围；按正式证据保留进度与待验证状态。 |
 | 2026-12-01 | TASK-005 本机续接 | 增加本机临时 Profile 和真实 CDP 诊断入口；读取历史失败/成功样本并记录不同的本机启动后错误阶段。构建、七项定向测试、PowerShell 7 环境恢复探针和独立审查通过；原始 CDP_TIMEOUT 根因仍未定位，Issue #510 继续开放。 |
 | 2026-12-01 | Stable 本地续接与 GitHub 同步 | TASK-007 本机管理器测试累计 169 通过、0 失败、3 个 Actions 专用真实 Chrome 场景跳过。TASK-005 原始故障未重现，TASK-007 缺真实授权 Profile、脚本及业务断言输入，两项仍受阻。已同步 TASK-005 分支并建立草稿 PR #984；Issue #510 保持 Open，Stable 未合并或发布。 |
+| 2026-12-01 | 本机 Windows 验证复跑 | 在基线 `8d2486c3` 实测 TEST-003、全量 npm 测试、两项打包自测及两种 Chrome 隔离诊断。TASK-005 原始间歇性错误仍无复现，下一次 Stable 维持未放行。 |
 
 ## 未决事项
 
