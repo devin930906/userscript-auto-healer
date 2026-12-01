@@ -18,6 +18,7 @@ import { parseWindowsLoopbackListeners, resolveWindowsNetstatExecutable } from '
 import { hasUnsafePathLink } from '../../src/version/path-boundary';
 import {
   createBoundedChromeWarmupStderrObserver,
+  type ChromeWarmupStderrSummary,
   shouldDisableGpuForLocalProfileWarmup,
   shouldRunLocalOwnedChromeBootstrapDiagnostic
 } from './chrome-warmup-stderr';
@@ -111,13 +112,16 @@ test('TASK-005: Chrome warmup stderr is reduced to bounded fixed categories',()=
         warningCategories:ReadonlyArray<'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
         errorCategories:ReadonlyArray<'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
         fatalCategories:ReadonlyArray<'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        warningSources:ReadonlyArray<'GPU_INIT'|'GPU_PROCESS'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        errorSources:ReadonlyArray<'GPU_INIT'|'GPU_PROCESS'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        fatalSources:ReadonlyArray<'GPU_INIT'|'GPU_PROCESS'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
       };
     };
   };
   const observer=createBoundedChromeWarmupStderrObserver();
   observer.observe(Buffer.from('[12:34:INFO:note] C:\\Users\\Secret\\path\\token\n'));
   observer.observe(Buffer.from('[12:34:ERROR:chrome_process_singleton_win.cc(42)] private profile\n'));
-  observer.observe(Buffer.from('[12:34:FATAL:gpu_init.cc(7)] private renderer\n'));
+  observer.observe(Buffer.from('[12:34:1127/080000.123:FATAL:gpu_init.cc(7)] private renderer\n'));
   observer.observe(Buffer.from('[12:34:WAR'));
   observer.observe(Buffer.from('NING:sandbox_init.cc(9)] private details\n'));
   observer.finish();
@@ -126,12 +130,25 @@ test('TASK-005: Chrome warmup stderr is reduced to bounded fixed categories',()=
     warning:true,error:true,fatal:true,
     warningCategories:['SANDBOX'],
     errorCategories:['PROFILE','SINGLETON'],
-    fatalCategories:['GPU']
+    fatalCategories:['GPU'],
+    warningSources:['SANDBOX'],
+    errorSources:['SINGLETON'],
+    fatalSources:['GPU_INIT']
   });
   const serialized=JSON.stringify(summary);
   assert.ok(!serialized.includes('Secret'));
   assert.ok(!serialized.includes('private'));
   assert.ok(!serialized.includes('chrome_process_singleton'));
+  assert.ok(!serialized.includes('gpu_init.cc'));
+
+  const bodyOnly=createBoundedChromeWarmupStderrObserver();
+  bodyOnly.observe(Buffer.from('[12:34:INFO] private body :FATAL:gpu_init.cc(7)]'));
+  bodyOnly.finish();
+  assert.deepEqual(bodyOnly.summary(),{
+    warning:false,error:false,fatal:false,
+    warningCategories:[],errorCategories:[],fatalCategories:[],
+    warningSources:[],errorSources:[],fatalSources:[]
+  });
 });
 
 test('TASK-005: GPU-disabled warmup is limited to explicit local diagnostics',()=>{
@@ -1148,6 +1165,7 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
   let timeline=createBoundedChromeBootstrapTimeline();
   let listenerTimeline=createBoundedListenerPresenceTimeline();
   let bootLogAttempt=0;
+  const chromeStderrSummaries:ChromeWarmupStderrSummary[]=[];
   const launchWithBoundedMarkers=async()=>{
     const attemptProfile=profile;
     const attemptPort=port;
@@ -1159,11 +1177,16 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
     const started=performance.now();
     launchBegan=started;
     chromeSpawnObservedAt=undefined;
-    currentStderrObserver=diagnosticRoot?createBoundedDevToolsMarkerObserver(attemptPort,()=>{
+    const devToolsMarkerObserver=createBoundedDevToolsMarkerObserver(attemptPort,()=>{
       bootLogMarkerObserved=true;
       bootLogMarkerBucket=chromeBootRelativeBucket(
         chromeSpawnObservedAt===undefined?Number.NaN:performance.now()-chromeSpawnObservedAt);
-    }):undefined;
+    });
+    const chromeStderrObserver=createBoundedChromeWarmupStderrObserver();
+    currentStderrObserver=diagnosticRoot?(chunk:Buffer|string)=>{
+      chromeStderrObserver.observe(chunk);
+      devToolsMarkerObserver(chunk);
+    }:undefined;
     let sampling=false,latestListenerSampleMs=-Infinity;
     const poll=async()=>{
       if(sampling)return;
@@ -1188,6 +1211,9 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
       clearInterval(interval);
       currentStderrObserver=undefined;
       if(diagnosticRoot){
+        chromeStderrObserver.finish();
+        if(chromeStderrSummaries.length<2)
+          chromeStderrSummaries.push(chromeStderrObserver.summary());
         t.diagnostic('CDP_CHROME_BOOT_LOG_MARKER_'+attemptNumber+'='+JSON.stringify({
           observed:bootLogMarkerObserved,
           relativeTimeBucket:bootLogMarkerBucket,
@@ -1221,6 +1247,8 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
   // Print only fixed stage labels and their counts on failure: no Chrome PID,
   // profile path, port, endpoint URL, version or returned response body.
   if(!result.ok){
+    if(chromeStderrSummaries.length)
+      t.diagnostic('CDP_CHROME_STDERR_SUMMARIES='+JSON.stringify(chromeStderrSummaries));
     const counts:Record<string,number>={};
     for(const stage of startupStages)counts[stage]=(counts[stage]??0)+1;
     t.diagnostic('CDP_STARTUP_STAGE_COUNTS='+JSON.stringify(counts));

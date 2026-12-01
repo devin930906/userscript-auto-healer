@@ -1,5 +1,7 @@
 export type ChromeWarmupStderrCategory=
   'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER';
+export type ChromeWarmupStderrSource=
+  'GPU_INIT'|'GPU_PROCESS'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER';
 
 export interface ChromeWarmupStderrSummary {
   readonly warning:boolean;
@@ -8,6 +10,9 @@ export interface ChromeWarmupStderrSummary {
   readonly warningCategories:ReadonlyArray<ChromeWarmupStderrCategory>;
   readonly errorCategories:ReadonlyArray<ChromeWarmupStderrCategory>;
   readonly fatalCategories:ReadonlyArray<ChromeWarmupStderrCategory>;
+  readonly warningSources:ReadonlyArray<ChromeWarmupStderrSource>;
+  readonly errorSources:ReadonlyArray<ChromeWarmupStderrSource>;
+  readonly fatalSources:ReadonlyArray<ChromeWarmupStderrSource>;
 }
 
 /** A GPU-disabled Profile warmup is a local diagnostic variable only. */
@@ -46,11 +51,17 @@ export function createBoundedChromeWarmupStderrObserver():{
   const warningCategories=new Set<ChromeWarmupStderrCategory>();
   const errorCategories=new Set<ChromeWarmupStderrCategory>();
   const fatalCategories=new Set<ChromeWarmupStderrCategory>();
+  const warningSources=new Set<ChromeWarmupStderrSource>();
+  const errorSources=new Set<ChromeWarmupStderrSource>();
+  const fatalSources=new Set<ChromeWarmupStderrSource>();
   const classify=(line:string):void=>{
-    const severity=/(?:^|:)(WARNING|ERROR|FATAL):/i.exec(line)?.[1]?.toUpperCase();
+    const prefix=/^\[\d+:\d+:(?:\d{4}\/\d{6}(?:\.\d+)?:)?(WARNING|ERROR|FATAL)(?::([a-z0-9_]+\.cc)\(\d{1,6}\))?\]/i.exec(line);
+    const severity=prefix?.[1]?.toUpperCase();
     if(!severity)return;
     const targets=severity==='WARNING'?warningCategories:
       severity==='ERROR'?errorCategories:fatalCategories;
+    const targetSources=severity==='WARNING'?warningSources:
+      severity==='ERROR'?errorSources:fatalSources;
     if(severity==='WARNING')warning=true;
     else if(severity==='ERROR')error=true;
     else fatal=true;
@@ -64,6 +75,17 @@ export function createBoundedChromeWarmupStderrObserver():{
       matchedCategory=true;
     }
     if(!matchedCategory)targets.add('OTHER');
+    // Keep only a fixed source class extracted from the Chromium log prefix;
+    // never retain the C++ filename, line number, path or message body.
+    const sourceName=prefix?.[2]?.toLowerCase();
+    if(sourceName){
+      if(sourceName==='gpu_init.cc')targetSources.add('GPU_INIT');
+      else if(sourceName.startsWith('gpu_'))targetSources.add('GPU_PROCESS');
+      else if(sourceName.startsWith('sandbox_'))targetSources.add('SANDBOX');
+      else if(sourceName.includes('singleton'))targetSources.add('SINGLETON');
+      else if(sourceName.includes('profile'))targetSources.add('PROFILE');
+      else targetSources.add('OTHER');
+    }
   };
   const consume=(text:string):void=>{
     const lines=text.split(/\r?\n/);
@@ -84,11 +106,16 @@ export function createBoundedChromeWarmupStderrObserver():{
     summary():ChromeWarmupStderrSummary{
       const order:ReadonlyArray<ChromeWarmupStderrCategory>=
         ['GPU','PROFILE','SANDBOX','SINGLETON','OTHER'];
+      const sourceOrder:ReadonlyArray<ChromeWarmupStderrSource>=
+        ['GPU_INIT','GPU_PROCESS','PROFILE','SANDBOX','SINGLETON','OTHER'];
       return {
         warning,error,fatal,
         warningCategories:order.filter(category=>warningCategories.has(category)),
         errorCategories:order.filter(category=>errorCategories.has(category)),
-        fatalCategories:order.filter(category=>fatalCategories.has(category))
+        fatalCategories:order.filter(category=>fatalCategories.has(category)),
+        warningSources:sourceOrder.filter(source=>warningSources.has(source)),
+        errorSources:sourceOrder.filter(source=>errorSources.has(source)),
+        fatalSources:sourceOrder.filter(source=>fatalSources.has(source))
       };
     }
   };
