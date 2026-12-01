@@ -56,6 +56,8 @@ pwsh -NoProfile -File .\scripts\test-windows-candidate-checksums.ps1
 pwsh -NoProfile -File .\scripts\windows-package-candidate.ps1
 ~~~
 
+如果锁定的 `electron` npm 包已安装但 `node_modules/electron/dist/electron.exe` 缺失，在仓库根目录运行 `node .\node_modules\electron\install.js`。使用锁定包的归档校验清单，并核对 `dist/version` 与 `package-lock.json` 中的 Electron 版本一致。该步骤准备本机运行时，候选打包和安装验证仍由打包脚本负责。
+
 运行前核实当前脚本内容、npm run build 已完成、Electron Windows runtime 与 Inno Setup 6 ISCC.exe 可用，候选输出和 userData 处于可丢弃的隔离位置。候选构建不会生成 Stable Release。取得对应授权、核对冻结提交和适用门禁后，全本地模式可在实际 Windows 运行环境执行 [生产打包脚本](../scripts/windows-package-production.ps1)，全云端模式由登记的工作流执行。构建与 GitHub Release 发布分别核对授权。
 
 重定位自测要求本机测试会话可读取 Windows CIM 进程信息，并在新建临时目录中启动测试自有的临时进程。该自测和校验值自测覆盖候选打包逻辑。生成并验收实际 EXE/ZIP 时，还须按后文核对软件产物、干净环境运行及用户数据行为。

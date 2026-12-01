@@ -64,7 +64,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 ### 正在处理的任务
 
-当前没有能够继续执行的必要任务：TASK-005/#510 的原始故障尚未在本机复现；下一依赖任务 TASK-007/#486 的离线自动化检查已推进，但真实验收所需的授权 Profile、实际脚本及 broken/fixed 业务断言输入未提供。两项阻断条件及恢复条件见下表。TASK-013 的上一阶段在 PR #978 已整合，剩余工作按下表及依赖继续登记。准备工作不计入产品 TASK 数。
+TASK-005/#510 的原始故障尚未在本机复现。TASK-007/#486 已在获准的真实 Chrome/Tampermonkey 会话取得一项用户脚本删除业务的正例，并继续核对产品管理器诊断、GM 与正反业务证据。完整准入和阻断条件见下表。TASK-013 的上一阶段在 PR #978 已整合，剩余工作按下表及依赖继续登记。准备工作不计入产品 TASK 数。
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -83,7 +83,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 受阻 | 草稿 [#984](https://github.com/devin930906/userscript-auto-healer/pull/984)；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 分支 `codex/task005-local-stable-20261201`，基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`。本机复验基线 `8d2486c310e0dd366842c1041afcb73b1a1ba809` | 自管 Chrome 启动与冷／预热 Profile 对照通过。历史 `CDP_TIMEOUT` 未复现，仍需同类可复现失败或等价因果证据 | 2026-12-01 | [本机诊断收据](evidence/task005-local-diagnostic-20261201.md) |
-| TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 受阻 | 无本轮开放 PR；历史交接 [#979](https://github.com/devin930906/userscript-auto-healer/pull/979) | 本机离线测试目标代码基线 `c7b407c`，未改 TASK-007 代码 | 本轮 `npm run build` 通过；9 项离线管理器测试累计 169 通过、0 失败、3 个 Actions 专用真实 Chrome 场景跳过。仍需用户授权的真实 Profile、实际脚本及可重复 broken/fixed 业务断言；本轮未操作浏览器 Profile 或安装/修改扩展 | 2026-12-01 | 本轮测试命令及 [MANUAL-001/002](FINAL-MANUAL-ACCEPTANCE.md) |
+| TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 受阻 | 历史交接 [#979](https://github.com/devin930906/userscript-auto-healer/pull/979) | 本机验证代码基线 `1de15c7690161171a18aa232be778f5483ebabd8` | 已取得一个获准的真实用户脚本删除业务正例，并验证当前 Chrome 扩展身份和站点权限。完整验收仍须绑定获准专用 Profile、产品诊断与 GM 收据、同一授权场景的业务正反断言及支持矩阵 | 2026-12-01 | [Issue #486](https://github.com/devin930906/userscript-auto-healer/issues/486)、[MANUAL-001/002](FINAL-MANUAL-ACCEPTANCE.md) |
 | TASK-008 | [#980](https://github.com/devin930906/userscript-auto-healer/issues/980) | 故障分类与日志 | 受阻 | 见任务明细 | 尚无最终验收 SHA | 需 TASK-007 真实管理器诊断源 | 2026-11-30 | [任务明细](DEVELOPMENT-PLAN.md) |
 | TASK-009 | [#487](https://github.com/devin930906/userscript-auto-healer/issues/487) | 诊断至保守候选 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-008 的产品诊断证据 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-010 | [#488](https://github.com/devin930906/userscript-auto-healer/issues/488) | 自动验收门控 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需真实管理器及受控候选 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
@@ -109,7 +109,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 
 ### 下一项开发任务
 
-**恢复条件**：TASK-005 / [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) 需要可重复原始 `CDP_TIMEOUT` 或等价因果证据；本机不同 WebSocket/标签创建错误不足以支撑产品启动修复。TASK-007 / [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) 的本机离线阶段已通过，但正式验收须提供获授权的专用 Profile、实际授权脚本，以及明确的 broken/fixed 业务断言与预期结果。获得对应输入后按 P0 优先级恢复 TASK-005，否则从 TASK-007 继续；下游任务按 [开发计划](DEVELOPMENT-PLAN.md) 依赖解锁。
+**恢复条件**：TASK-005 / [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) 需要可重复原始 `CDP_TIMEOUT` 或等价因果证据；本机不同 WebSocket/标签创建错误不足以支撑产品启动修复。TASK-007 / [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) 已取得真实脚本的单项业务正例。正式验收继续核对专用 Profile 归属、产品诊断、实际 GM 及配套业务反例。获得对应输入后按 P0 优先级恢复 TASK-005，否则从 TASK-007 继续；下游任务按 [开发计划](DEVELOPMENT-PLAN.md) 依赖解锁。
 
 ### 最近验证与完成证据
 
@@ -125,6 +125,9 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 - 2026-12-01 在本机 Windows 10 Pro x64（19045）、Node.js 26.12.1、npm 11.20.0、PowerShell 7.6.9，使用基线 `8d2486c310e0dd366842c1041afcb73b1a1ba809` 复核权限差异。最小文件符号链接探针在沙盒返回 `EPERM`，在本机获准执行账号创建和回读成功。后者运行 `npm test`（含构建），1,352 项共 1,340 通过、0 失败、12 条件跳过。原 TEST-003 文件符号链接断言通过。未更改系统权限。
 - 同一基线执行 `scripts/test-windows-portable-relocation.ps1` 和 `scripts/test-windows-candidate-checksums.ps1`，两项本机自测均以退出码 0 结束。覆盖本机 CIM 查询、进程退出、文件锁与搬移，以及候选校验清单正反例。下一次 Stable 的实际 EXE、ZIP 及其运行验收仍依 TASK-019/020 的前置依赖和冻结候选执行。
 - 同一基线在获准的本机账号运行 `Invoke-Task005LocalDiagnostic.ps1` 的自管启动及冷／预热两种模式，各 1 通过、0 失败、0 跳过。冷 Profile 的 CDP 版本在 `t3` 解析，预热 Profile 在 `t1` 解析，两组通过 PID 与 WebSocket 身份验证。当前收据保留历史间歇性 `CDP_TIMEOUT` 为未复现。详见[本机诊断收据](evidence/task005-local-diagnostic-20261201.md)。
+- 2026-12-01 在本机 Windows 10 Pro x64 使用 `package-lock.json` 锁定的 Electron 44.9.1。归档 SHA-256 与 Electron 依赖附带的清单一致。`npm run build` 通过，实际运行 `--uahtest-shell-only` 后退出码 0，回执确认 preload IPC、渲染沙盒、自动修复关闭和临时 userData 归属。此证据适用于源码基线 `1de15c7690161171a18aa232be778f5483ebabd8` 的本机桌面启动。
+- 同一代码基线的 Tampermonkey 适配、安装预检和 GM 探针定向回归 78 通过、0 失败、2 条件跳过。独立的 Chrome Browser MCP 实测确认真实 Chrome 158.0.8127.89、Tampermonkey 5.5.1（MV3）及目标站点权限；获准脚本执行一次真实删除业务，唯一测试对象删除请求返回 HTTP 200，回查返回 HTTP 404。临时对话和标签已清理，既有草稿恢复后经刷新核对。该外部浏览器正例尚不构成桌面产品的完整 TEST-017/018 收据。
+- 在同一源码基线复用 `poc/windows-tampermonkey-cloud.cjs` 执行本机独立临时 Profile 对照。CRX3 校验器 5 项通过。Chromium 141.0.7390.37 实际加载了开发者签名与运行时 ID 一致的 Tampermonkey 5.5.1。`document-idle` 的 `native-gm`、`product-original`、`product-candidate` 均在临时 userscript 的安装确认未出现处失败。原件和候选两个用例已取得产品导入、只读检查及手工导出的阶段收据，后续 GM、注入和业务断言未执行。没有将本机扩展分发验证记作 Chrome Web Store 安装证明。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录
@@ -135,6 +138,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 | 2026-12-01 | TASK-005 本机续接 | 增加本机临时 Profile 和真实 CDP 诊断入口；读取历史失败/成功样本并记录不同的本机启动后错误阶段。构建、七项定向测试、PowerShell 7 环境恢复探针和独立审查通过；原始 CDP_TIMEOUT 根因仍未定位，Issue #510 继续开放。 |
 | 2026-12-01 | Stable 本地续接与 GitHub 同步 | TASK-007 本机管理器测试累计 169 通过、0 失败、3 个 Actions 专用真实 Chrome 场景跳过。TASK-005 原始故障未重现，TASK-007 缺真实授权 Profile、脚本及业务断言输入，两项仍受阻。已同步 TASK-005 分支并建立草稿 PR #984；Issue #510 保持 Open，Stable 未合并或发布。 |
 | 2026-12-01 | 本机 Windows 验证复跑 | 在基线 `8d2486c3` 实测 TEST-003、全量 npm 测试、两项打包自测及两种 Chrome 隔离诊断。TASK-005 原始间歇性错误仍无复现，下一次 Stable 维持未放行。 |
+| 2026-12-01 | 本机 Electron 桌面及真实油猴阶段验证 | 在基线 `1de15c7` 完成真实 Windows Electron 渲染和预加载 IPC 自测、管理器定向回归及用户脚本的真实删除业务正例。TEST-017/018 完整验收继续追踪于 TASK-007。 |
 
 ## 未决事项
 
