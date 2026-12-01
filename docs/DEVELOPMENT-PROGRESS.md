@@ -68,7 +68,7 @@ TASK-005/#510 正在独立本机分支持续诊断，尚无本轮开放 PR。TAS
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 进行中 | 无本轮开放 PR；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 工作树基线 `f667c36951a82716f3ffc857d1271c676df21ba0`；本轮变更尚未提交 | 本机对照入口和隔离边界单测通过；官方 Chrome 的无 CDP Profile 预热退出 `2147483651`，尚未进入冷／预热 CDP 对照；原始间歇性故障未复现 | 2026-12-01 | [本机诊断收据](task005-local-diagnostic-20261201.md) |
+| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 进行中 | 无本轮开放 PR；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 本机提交 `cdeb221d543b6e4d4d6a80bf28070b01fddeae6d`，基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`，尚未推送 | 本机对照入口和隔离边界单测通过；官方 Chrome 的无 CDP Profile 预热退出 `2147483651`，尚未进入冷／预热 CDP 对照；原始间歇性故障未复现 | 2026-12-01 | [本机诊断收据](task005-local-diagnostic-20261201.md) |
 
 ### 尚未开始的任务
 

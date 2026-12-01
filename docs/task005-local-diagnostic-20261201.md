@@ -6,6 +6,7 @@
 - 目标 Issue：[#510 / TASK-005](https://github.com/devin930906/userscript-auto-healer/issues/510)，远端仍为 Open。
 - 本机工作树分支：`codex/task005-local-stable-20261201`
 - 工作树基线：`f667c36951a82716f3ffc857d1271c676df21ba0`，对应本次核实的 GitHub `main`。
+- 本机阶段提交：`cdeb221d543b6e4d4d6a80bf28070b01fddeae6d`。仅存在于本机任务分支，尚未推送。
 - 本机环境：Windows、PowerShell 7.6.9、Node.js 26.12.1、npm 11.20.0。Chrome 安装程序 Authenticode 状态为 `Valid`。
 
 ## 本轮实施
@@ -34,7 +35,7 @@
 ## 远端与当前状态
 
 - TASK-005/#510 仍 Open；没有创建 PR、评论、提交或推送。
-- 本机代码、测试入口和进度文档处于独立本地工作分支，尚未提交。
+- 本机代码、测试入口和进度文档处于独立本地工作分支；阶段性诊断入口已提交，但未推送、未建 PR、未合并。
 - TASK-005 尚未复现原始间歇性故障、确认根因或完成修复验证；Stable 自动化完成度、人工验收和 Stable GATE 均未因此改变。
 
 ## 下一执行点
