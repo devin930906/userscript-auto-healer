@@ -3,9 +3,9 @@
 - 文档名称：开发进度
 - 文档编号：DOC-16
 - 文档职责：汇总当前阶段、完成度、证据、受阻任务和续接顺序。
-- 当前版本：1.2
+- 当前版本：1.3
 - 状态：已确认
-- 最后更新日期：2026-11-30
+- 最后更新日期：2026-12-01
 - 适用范围：工程准备及下一次 Stable 必要任务。
 - 权威资料来源：[任务登记](ISSUES-REGISTRY.md)、[开发计划](DEVELOPMENT-PLAN.md)、[测试质量计划](TEST-QUALITY-PLAN.md)、[Stable 验收](STABLE-ACCEPTANCE.md)及对应 GitHub 对象。
 - 关联文档：[准备交接](PREPARATION-HANDOVER.md)、[追溯矩阵](REQUIREMENTS-TRACEABILITY.md)、[GitHub 开放 Issues](https://github.com/devin930906/userscript-auto-healer/issues?q=is%3Aissue+is%3Aopen)
@@ -48,7 +48,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 | 已完成 | 正在处理 | 待执行 | 待验证 | 受阻 | 合计 |
 | --- | --- | --- | --- | --- | --- |
-| 5 | 1 | 0 | 1 | 14 | 21 |
+| 5 | 0 | 0 | 0 | 16 | 21 |
 
 后续状态使用待执行、进行中、待审查、待合并、待验证、已完成、受阻、失败、已取消、待人工验收。百分比按对应类别已通过数 ÷ 适用项数 × 100%，保留两位小数。分母未建立时写「尚未建立基线」。正式开发剩余百分比为 100% 减开发完成度。
 
@@ -64,11 +64,11 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 ### 正在处理的任务
 
-TASK-005/#510 正在独立本机分支持续诊断，尚无本轮开放 PR。TASK-013 的上一阶段在 PR #978 已整合，剩余工作按下表及依赖继续登记。准备工作不计入产品 TASK 数。
+当前没有能够继续执行的必要任务：TASK-005/#510 的原始故障尚未在本机复现；下一依赖任务 TASK-007/#486 的离线自动化检查已推进，但真实验收所需的授权 Profile、实际脚本及 broken/fixed 业务断言输入未提供。两项阻断条件及恢复条件见下表。TASK-013 的上一阶段在 PR #978 已整合，剩余工作按下表及依赖继续登记。准备工作不计入产品 TASK 数。
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 进行中 | 无本轮开放 PR；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 本机分支 `codex/task005-local-stable-20261201`，最新诊断提交 `873e3fb`，基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`；未推送。该分支含 `docs/**` 改动，推送会触发 `docs-check.yml`；PR 会匹配本机禁止主动运行的验证工作流 | 本机真实隔离 Chrome 启动达到 CDP 版本/PID 证明；后续运行在 WebSocket 证明或标签创建阶段有不同失败；stderr 仅有 GPU/Profile/Sandbox 等类别，无来源文件前缀。原始间歇性 `CDP_TIMEOUT` 未复现 | 2026-12-01 | [本机诊断收据](task005-local-diagnostic-20261201.md) |
+| 无 | 无 | 当前无可执行任务 | — | — | — | — | — | — |
 
 ### 尚未开始的任务
 
@@ -76,12 +76,14 @@ TASK-005/#510 正在独立本机分支持续诊断，尚无本轮开放 PR。TAS
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 待验证 | [交接 #979](https://github.com/devin930906/userscript-auto-healer/pull/979) | `aae9201ca1e1d54c233ff0f5cbc7b73fd922ad93`（诊断分支） | 隔离 Runner 管理器夹具已有证据，实际用户脚本和业务仍待验证 | 2026-11-30 | [历史诊断证据](https://github.com/devin930906/userscript-auto-healer/actions/runs/45965019514) |
+| 无 | 无 | 暂无可启动任务；依赖项均记录在受阻表 | — | — | — | — | — | — |
 
 ### 受阻与失败任务
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 受阻 | 无本轮开放 PR；历史 [#6](https://github.com/devin930906/userscript-auto-healer/pull/6) | 本机分支 `codex/task005-local-stable-20261201`，本机代码基线 `c7b407c`（对应 7 个 TASK-005 提交），基于 `main@f667c36951a82716f3ffc857d1271c676df21ba0`；均未推送。该分支含 `docs/**` 改动，推送会触发 `docs-check.yml`，当前本地指令禁止主动触发云端工作流 | 本机隔离 Chrome 到达 CDP 版本/PID 阶段后出现不同 WebSocket/标签创建失败；原始 `CDP_TIMEOUT` 未复现。只在取得同条件可复现失败或等价因果证据后再修改产品启动逻辑 | 2026-12-01 | [本机诊断收据](evidence/task005-local-diagnostic-20261201.md) |
+| TASK-007 | [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) | Tampermonkey 产品验收 | 受阻 | 无本轮开放 PR；历史交接 [#979](https://github.com/devin930906/userscript-auto-healer/pull/979) | 本机离线测试目标代码基线 `c7b407c`，未改 TASK-007 代码 | 本轮 `npm run build` 通过；五项离线管理器测试 114 通过、0 失败。仍需用户授权的真实 Profile、实际脚本及可重复 broken/fixed 业务断言；本轮未操作浏览器 Profile 或安装/修改扩展 | 2026-12-01 | 本轮测试命令及 [MANUAL-001/002](FINAL-MANUAL-ACCEPTANCE.md) |
 | TASK-008 | [#980](https://github.com/devin930906/userscript-auto-healer/issues/980) | 故障分类与日志 | 受阻 | 见任务明细 | 尚无最终验收 SHA | 需 TASK-007 真实管理器诊断源 | 2026-11-30 | [任务明细](DEVELOPMENT-PLAN.md) |
 | TASK-009 | [#487](https://github.com/devin930906/userscript-auto-healer/issues/487) | 诊断至保守候选 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-008 的产品诊断证据 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-010 | [#488](https://github.com/devin930906/userscript-auto-healer/issues/488) | 自动验收门控 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需真实管理器及受控候选 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
@@ -107,17 +109,18 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 
 ### 下一项开发任务
 
-**TASK-005 / [#510](https://github.com/devin930906/userscript-auto-healer/issues/510)**。在更新后的默认分支和适用 Windows 环境上复核已合并诊断与相同条件的失败/成功样本，按 Issue 隔离间歇性 Chrome/CDP 启动问题。诊断须使用获授权的自管测试实例和有限、脱敏证据。离开诊断子范围进入代码修复前，先取得可重复因果或等价验证。若某个环境受阻，按计划寻找独立、证据充分的任务子范围。
+**恢复条件**：TASK-005 / [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) 需要可重复原始 `CDP_TIMEOUT` 或等价因果证据；本机不同 WebSocket/标签创建错误不足以支撑产品启动修复。TASK-007 / [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) 的本机离线阶段已通过，但正式验收须提供获授权的专用 Profile、实际授权脚本，以及明确的 broken/fixed 业务断言与预期结果。获得对应输入后按 P0 优先级恢复 TASK-005，否则从 TASK-007 继续；下游任务按 [开发计划](DEVELOPMENT-PLAN.md) 依赖解锁。
 
 ### 最近验证与完成证据
 
 - [PR #978 合并后 Windows Application Checks](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119733874) 的产品基线为 `e7b4482efc976a818700896ad5b9d4978922d58a`，共 1,346 项，1,343 通过、0 失败、3 条件跳过，Windows Shell Smoke 通过。其后审查输入仅含 PR #979 的文档差异。
 - [Chrome 启动诊断](https://github.com/devin930906/userscript-auto-healer/actions/runs/46119855584) 在相同基线上记录受控样本通过，间歇性失败根因仍待重现。
 - 2026-12-01 本机基线 `f667c36951a82716f3ffc857d1271c676df21ba0`：`npm run build` 通过；TASK-005 定向回归 56 通过、0 失败、4 个真实浏览器场景依授权条件跳过。完整 `npm test` 为 1,347 项、1,334 通过、1 失败、12 跳过；唯一失败 TEST-003 symlink 创建被 Windows 返回 `EPERM`。
-- 2026-12-01 TASK-005 本机隔离对照入口通过单测并以官方签名 Chrome 和新建临时 Profile 启动；无 CDP 预初始化进程退出码为 `2147483651`，测试未进入冷／预热 CDP 对照。这不是原始 CDP_TIMEOUT，尚无根因结论。详细记录见[本机诊断收据](task005-local-diagnostic-20261201.md)。
+- 2026-12-01 TASK-005 本机隔离对照入口通过单测并以官方签名 Chrome 和新建临时 Profile 启动；无 CDP 预初始化进程退出码为 `2147483651`，测试未进入冷／预热 CDP 对照。这不是原始 CDP_TIMEOUT，尚无根因结论。详细记录见[本机诊断收据](evidence/task005-local-diagnostic-20261201.md)。
 - 2026-12-01 TASK-005 增加脱敏 stderr 类别摘要，并验证显式本机 opt-in 的 GPU 禁用变量；该变量未改变 Chrome 预热退出码。构建与三项诊断门控/摘要单测通过；独立代码审查无剩余发现。仍未获得根因证据。
 - 只读历史日志确认：run #40942588922 的 TEST-006/008/009 以 `CDP_TIMEOUT` 失败，阶段为 `FETCH_REFUSED=76`、`FETCH_TIMEOUT=1`、`CHILD_RUNNING_NO_CDP=1`；run #46119855584 的三个受控 Windows 样本在约 t1 解析 CDP 版本。不同 SHA/负载的成功样本没有定位原失败根因。
 - 本机真实隔离 TEST-006/008/009 入口执行后可解析 CDP 版本并通过 PID 证明；多次运行分别在 Browser WebSocket 证明或 Target.createTarget 标签创建阶段失败。失败 stderr 摘要为固定类别，未保留原始内容；原始 `CDP_TIMEOUT` 未复现。最新诊断提交 `873e3fb`；build、七项定向测试、PowerShell 7 环境恢复探针和独立复审通过。
+- 2026-12-01 在代码/测试基线 `c7b407c` 执行 `npm run build` 通过；本机离线运行 `tampermonkey-preflight`、`tampermonkey-installation`、`tampermonkey-gm-probe`、`tampermonkey-source-policy`、`gm-report` 五项测试：114 通过、0 失败、0 跳过。该结果验证离线阶段，不证明真实 Tampermonkey、用户脚本或业务通过。
 - 本轮未推送或创建 PR：现有 `.github/workflows/docs-check.yml` 对 `docs/**` 的 push 运行，TASK-005 PR 路由也会触发自动化工作流；当前开发指令禁止主动启动云端工作流。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
@@ -127,6 +130,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 | --- | --- | --- |
 | 2026-11-30 | 核对工程基线与进度 | 21 项必要任务中有 5 项满足各自工程交付范围；按正式证据保留进度与待验证状态。 |
 | 2026-12-01 | TASK-005 本机续接 | 增加本机临时 Profile 和真实 CDP 诊断入口；读取历史失败/成功样本并记录不同的本机启动后错误阶段。构建、七项定向测试、PowerShell 7 环境恢复探针和独立审查通过；原始 CDP_TIMEOUT 根因仍未定位，Issue #510 继续开放。 |
+| 2026-12-01 | Stable 本地续接状态复核 | 远端 main 与本地基线一致，当前无开放 PR；本机 TASK-007 离线管理器测试 114/114 通过。TASK-005 原始故障未重现，TASK-007 缺真实授权 Profile、脚本及业务断言输入；两项保持受阻，未推送或触发云端工作流。 |
 
 ## 未决事项
 

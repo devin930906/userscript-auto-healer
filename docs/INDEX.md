@@ -3,9 +3,9 @@
 - 文档名称：工程文档索引
 - 文档编号：DOC-01
 - 文档职责：规定阅读顺序、文档权威关系、适用范围与维护条件。
-- 当前版本：1.2
+- 当前版本：1.3
 - 状态：已确认
-- 最后更新日期：2026-11-30
+- 最后更新日期：2026-12-01
 - 适用范围：devin930906/userscript-auto-healer 的工程准备与持续开发。
 - 权威资料来源：项目批准的工程文档结构、正式项目决策与实际 GitHub 状态。
 - 关联文档：[AGENTS.md](../AGENTS.md)、[README.md](../README.md)、[准备交接](PREPARATION-HANDOVER.md)
@@ -48,6 +48,7 @@
 | [管理器观察与写入边界](evidence/2026-11-16-tampermonkey-browser-mcp-followup.md) | 只读诊断可见性及缺少验证授权时的停止条件 | REQ-017/018、TEST-017/018。相关只读工具或授权路径改变时复查。 |
 | [实际脚本诊断验证](evidence/2026-11-17-chatgpt-prompt-flow-1.0.51-mcp-acceptance.md) | 对应样例的诊断、实机执行与验收范围 | REQ-012/017/018、TASK-007。仅引用与对应场景、版本和权限匹配的观察。 |
 | [管理器清单准入](evidence/2026-11-17-tampermonkey-manager-inventory-readiness.md) | 管理器清单、Profile 身份及状态核对 | REQ-007/017、TEST-007/017。管理器版本、Profile 或诊断路径变化时复查。 |
+| [TASK-005 本机 Chrome 诊断收据](evidence/task005-local-diagnostic-20261201.md) | 本机隔离 Chrome/CDP 诊断试验、错误边界及未复现根因的记录 | TASK-005/#510。仅作为本机诊断证据；不能替代原始 `CDP_TIMEOUT` 的因果定位。 |
 
 ## 未决事项
 
@@ -56,3 +57,4 @@
 ## 变更记录
 
 2026-11-30 核对核心文档、ADR 与仍适用的专项验证依据。
+2026-12-01 登记 TASK-005 本机诊断收据并将详细记录归档至 evidence 目录。
