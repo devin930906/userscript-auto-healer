@@ -5,8 +5,14 @@
  */
 import { lstat, readdir, mkdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { randomBytes } from 'node:crypto';
 import { win32 } from 'node:path';
 import { validateBrowserConfig, isDefaultBrowserProfilePath, type BrowserConfig } from '../security/browser-config';
+
+export function createIsolatedProfilePath(parent: string): string {
+  // Keep Chromium's nested Profile paths shorter while retaining 128 random bits.
+  return win32.join(parent, 'uah-' + randomBytes(16).toString('base64url'));
+}
 
 export type BrowserPreflightFailure =
   'INVALID_CONFIG' | 'UNSUPPORTED_PLATFORM' | 'EXECUTABLE_NOT_FOUND' |

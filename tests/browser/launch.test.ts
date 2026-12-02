@@ -3,8 +3,8 @@ import { strict as assert } from 'node:assert';
 import { mkdtemp, mkdir, rm, writeFile, lstat, readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { preflightChrome, preflightExistingChrome, prepareApprovedIsolatedProfile } from '../../src/browser/chrome-launcher';
+import { join, win32 } from 'node:path';
+import { createIsolatedProfilePath, preflightChrome, preflightExistingChrome, prepareApprovedIsolatedProfile } from '../../src/browser/chrome-launcher';
 
 async function fixture(t:{after:(cb:()=>Promise<void>)=>void}){
   const root=await mkdtemp(join(tmpdir(),'uah-browser-preflight-'));
@@ -18,6 +18,16 @@ async function fixture(t:{after:(cb:()=>Promise<void>)=>void}){
 function config(executablePath:string,userDataDir:string,remoteDebuggingPort=9223){
   return {executablePath,userDataDir,remoteDebuggingPort,bindAddress:'127.0.0.1'};
 }
+test('TASK-007/TEST-017: new isolated Profile adds only a compact random child to the chosen Windows parent', () => {
+  const parent = 'C:\\Chrome 测试配置\\专用 Profile';
+  const paths = Array.from({ length: 16 }, () => createIsolatedProfilePath(parent));
+  assert.equal(new Set(paths).size, paths.length);
+  for (const child of paths) {
+    assert.equal(win32.dirname(child), parent);
+    assert.match(win32.basename(child), /^uah-[A-Za-z0-9_-]{22}$/);
+  }
+});
+
 test('TEST-006/007: preflight only verifies paths, never launches a browser',async t=>{
   if(process.platform!=='win32')return;
   const f=await fixture(t);

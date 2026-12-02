@@ -102,7 +102,7 @@ import { validateBrowserConfig } from '../../src/security/browser-config';
 import { DESKTOP_WEB_PREFERENCES, SHELL_STATUS, trustedMainFrame } from '../../src/security/desktop-policy';
 import { launchApprovedIsolatedChrome, isLiveApprovedChromeSession, type ManagedLaunchResult } from '../../src/browser/owned-chrome';
 import { connectApprovedExistingChrome, isLiveApprovedExistingChromeSession, type ExistingChromeResult } from '../../src/browser/existing-chrome';
-import { prepareApprovedIsolatedProfile } from '../../src/browser/chrome-launcher';
+import { createIsolatedProfilePath, prepareApprovedIsolatedProfile } from '../../src/browser/chrome-launcher';
 import { inspectTampermonkeyTargetHints } from '../../src/manager/tampermonkey-adapter';
 import {inspectApprovedTampermonkeyInstallation} from '../../src/manager/tampermonkey-installation';
 import { startApprovedTampermonkeyDiagnostic, isCurrentManualDiagnosticSession, type ManualTampermonkeyDiagnosticSession } from '../../src/manager/tampermonkey-diagnostic';
@@ -595,7 +595,7 @@ function registerSafeIpc(): void {
       if(win!==mainWindow||win.isDestroyed())
         return {ok:false,code:'NO_WINDOW'};
       saveRememberedPath('createProfileParent',picked.filePaths[0]);
-      const candidate=win32.join(picked.filePaths[0],'uah-profile-'+randomUUID());
+      const candidate=createIsolatedProfilePath(picked.filePaths[0]);
       const config=validateBrowserConfig({
         executablePath:selectedChrome,userDataDir:candidate,
         remoteDebuggingPort:9896,bindAddress:'127.0.0.1'
