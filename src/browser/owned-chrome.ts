@@ -3,11 +3,12 @@
  * injection, GM API support or script repair; those are separate product gates.
  */
 import { spawn, type ChildProcess, type StdioOptions } from 'node:child_process';
-import {lstat,realpath} from 'node:fs/promises';
+import {lstat,readFile,realpath} from 'node:fs/promises';
 import type {Readable,Writable} from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { performance } from 'node:perf_hooks';
 import {types as nodeTypes} from 'node:util';
+import { tmpdir } from 'node:os';
 import {isAbsolute,join,relative,resolve,sep,win32} from 'node:path';
 import { preflightChrome, inspectWindowsChromeBinary } from './chrome-launcher';
 import { inspectCdpVersion, verifyWindowsLoopbackListenerPid, findWindowsLoopbackListenerPid, verifyCdpBrowserWebSocket, requestVerifiedCdpBrowserClose, type ListenerOwnerResult } from './cdp-session';
@@ -139,7 +140,12 @@ export type ChromeStartupStage='CHROME_SPAWN_RETURNED'|'FETCH_FAILED'|'FETCH_REF
   'CDP_TIMEOUT_PROBE_INCONCLUSIVE'|'CDP_PID_PROOF_STARTED'|
   'CDP_PID_PROOF_VERIFIED'|'CDP_PID_PROOF_REJECTED'|
   'CDP_WS_PROOF_STARTED'|'CDP_WS_PROOF_VERIFIED'|
-  'CDP_WS_PROOF_REJECTED'|'CDP_POST_VERSION_DEADLINE';
+  'CDP_WS_PROOF_REJECTED'|'CDP_POST_VERSION_DEADLINE'|
+  'CDP_WS_INPUT_REJECTED'|'CDP_WS_URL_REJECTED'|'CDP_WS_ABORTED'|
+  'CDP_WS_TIMEOUT'|'CDP_WS_SOCKET_OPEN'|'CDP_WS_GET_VERSION_SENT'|
+  'CDP_WS_UNSOLICITED_MESSAGE'|'CDP_WS_INVALID_RESPONSE'|
+  'CDP_WS_REMOTE_ERROR'|'CDP_WS_VERSION_MISMATCH'|'CDP_WS_VERSION_MATCHED'|
+  'CDP_WS_SEND_FAILED'|'CDP_WS_SOCKET_ERROR'|'CDP_WS_SOCKET_CLOSED';
 
 /** Only fixed, redacted transport labels. Never serialize an underlying
  * fetch/undici error, socket address, Chrome profile, process or user script.
@@ -237,8 +243,8 @@ export interface ChromeLaunchOptions {
   /** Trusted native diagnostics only; emits fixed stage labels, never URL,
    * profile, PID, response body or transport error text. Non-authoritative. */
   readonly onStartupStage?:(stage:ChromeStartupStage)=>void;
-  /** Manual Windows Actions diagnostic only. Receives raw stderr chunks from
-   * a disposable headless Chrome child; callers must parse in bounded memory
+  /** Explicit Windows diagnostic only. Receives raw stderr chunks from a
+   * disposable headless Chrome child; callers must parse in bounded memory
    * and must never persist or emit the raw bytes. Ignored outside that gate. */
   readonly onTestChromeStderrChunk?:(chunk:Buffer)=>void;
 }
@@ -306,6 +312,35 @@ async function validateRunnerTempDirectory(
   const info=await lstat(canonicalPath);
   if(!info.isDirectory()||info.isSymbolicLink())return null;
   return {path:canonicalPath,runnerTemp:canonicalRoot};
+ }catch{return null;}
+}
+/** Local headless diagnostics must use a fresh, uniquely named directory
+ * directly under this machine's real system temp root. RUNNER_TEMP is normally
+ * runner-controlled in Actions, but locally it is caller-controlled and must
+ * not be allowed to bless an existing Profile elsewhere on disk.
+ */
+async function validateLocalDiagnosticRunnerTempRoot(
+ runnerTemp:string|undefined,
+ runId:string|undefined
+):Promise<string|null>{
+ try{
+  const normalizedRunId=runId?.toLowerCase();
+  if(process.platform!=='win32'||!runnerTemp||!isCanonicalWindowsPath(runnerTemp)||
+     !normalizedRunId||! /^[0-9a-f]{32}$/.test(normalizedRunId)||
+     win32.basename(runnerTemp).toLowerCase()!==`uah-task005-local-${normalizedRunId}`)
+    return null;
+  const [systemTemp,root]=await Promise.all([realpath(tmpdir()),realpath(runnerTemp)]);
+  if(!isCanonicalWindowsPath(systemTemp)||!isCanonicalWindowsPath(root)||
+     !sameWindowsPath(runnerTemp,root)||!isStrictWindowsDescendant(systemTemp,root)||
+     !await hasNoWindowsReparseComponents(systemTemp)||
+     !await hasNoWindowsReparseComponents(root))return null;
+  const info=await lstat(root);
+  if(!info.isDirectory()||info.isSymbolicLink())return null;
+  const markerPath=join(root,'.uah-task005-local-diagnostic-run');
+  const markerInfo=await lstat(markerPath);
+  if(!markerInfo.isFile()||markerInfo.isSymbolicLink()||
+     await readFile(markerPath,'utf8')!==normalizedRunId)return null;
+  return root;
  }catch{return null;}
 }
 /** Only references actually issued by this process can open CDP targets.
@@ -572,8 +607,25 @@ export async function launchApprovedIsolatedChrome(
   const binary=binaryCheck.value;
   if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
   if(!binary.ok)return {ok:false,code:'BINARY_NOT_VERIFIED'};
-  if(checked.testHeadless===true && process.env.GITHUB_ACTIONS!=='true')
-    return {ok:false,code:'NOT_AUTHORIZED'};
+  let localDiagnosticProfile:ValidatedRunnerTempDirectory|undefined;
+  if(checked.testHeadless===true&&process.env.GITHUB_ACTIONS!=='true'){
+    if(process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC!=='true')
+      return {ok:false,code:'NOT_AUTHORIZED'};
+    const localRoot=await awaitPrelaunchCheckOrRevocation(
+      validateLocalDiagnosticRunnerTempRoot(
+        process.env.RUNNER_TEMP,process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID),
+      checked.signal);
+    if(localRoot.aborted)return {ok:false,code:'ABORTED'};
+    if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
+    if(!localRoot.value)return {ok:false,code:'NOT_AUTHORIZED'};
+    const localProfile=await awaitPrelaunchCheckOrRevocation(
+      validateRunnerTempDirectory(preflight.config.userDataDir,localRoot.value),
+      checked.signal);
+    if(localProfile.aborted)return {ok:false,code:'ABORTED'};
+    if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
+    if(!localProfile.value)return {ok:false,code:'NOT_AUTHORIZED'};
+    localDiagnosticProfile=localProfile.value;
+  }
   // Authenticode inspection may take seconds after the first port/profile
   // preflight. An unrelated process can claim the loopback CDP port during
   // that gap. Recheck the selected isolated Profile and port immediately
@@ -586,6 +638,16 @@ export async function launchApprovedIsolatedChrome(
   if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
   if(!finalPreflight.ok)return {ok:false,code:'PREFLIGHT_FAILED'};
   const cfg=finalPreflight.config;
+  if(localDiagnosticProfile){
+    const profileRecheck=await awaitPrelaunchCheckOrRevocation(
+      validateRunnerTempDirectory(cfg.userDataDir,process.env.RUNNER_TEMP,
+        localDiagnosticProfile.runnerTemp),checked.signal);
+    if(profileRecheck.aborted)return {ok:false,code:'ABORTED'};
+    if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
+    if(!profileRecheck.value||
+       !sameWindowsPath(profileRecheck.value.path,localDiagnosticProfile.path))
+      return {ok:false,code:'NOT_AUTHORIZED'};
+  }
   let canonicalTestExtensionDirectory:string|undefined;
   if(testExtensionDirectory&&testProfileDirectory){
     const extensionRecheck=await awaitPrelaunchCheckOrRevocation(
@@ -614,9 +676,12 @@ export async function launchApprovedIsolatedChrome(
   const ciTemp=process.env.RUNNER_TEMP;
   const relativeProfile=ciTemp&&isAbsolute(ciTemp)?
     relative(resolve(ciTemp),resolve(cfg.userDataDir)):null;
+  const localDiagnostic=localDiagnosticProfile!==undefined&&
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC==='true';
+  const actionsDiagnostic=process.env.GITHUB_ACTIONS==='true'&&
+    process.env.GITHUB_EVENT_NAME==='workflow_dispatch';
   const diagnostic=checked.testHeadless===true&&process.platform==='win32'&&
-    process.env.GITHUB_ACTIONS==='true'&&
-    process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&
+    (actionsDiagnostic||localDiagnostic)&&
     process.env.UAH_TEST_CHROME_BOOT_LOG==='true'&&
     relativeProfile!==null&&relativeProfile!==''&&relativeProfile!=='..'&&
     !relativeProfile.startsWith('..'+sep)&&!isAbsolute(relativeProfile);
@@ -747,7 +812,7 @@ export async function launchApprovedIsolatedChrome(
               }
               emitStage('CDP_WS_PROOF_STARTED');
               const handshake=await verifyCdpBrowserWebSocket(inspected.websocketUrl,
-                cfg.remoteDebuggingPort,binary.version,activeSignal);
+                cfg.remoteDebuggingPort,binary.version,activeSignal,emitStage);
               // Consent may be revoked during the asynchronous handshake.
               // A successful transport proof must never reactivate a cancelled launch.
               if(checked.signal?.aborted)return {ok:false,code:'ABORTED'};
@@ -879,7 +944,8 @@ export async function launchApprovedIsolatedChrome(
       // CI disposable Chrome only. A bounded OS-owned PID check diagnoses
       // which boundary timed out; it does NOT relax the 20s deadline, retry
       // a partly initialized profile, or grant a CDP ownership receipt.
-      if(checked.testHeadless===true&&process.env.GITHUB_ACTIONS==='true'){
+      if(checked.testHeadless===true&&
+         (process.env.GITHUB_ACTIONS==='true'||localDiagnosticProfile!==undefined)){
         let stage:ChromeStartupStage='CDP_TIMEOUT_PROBE_INCONCLUSIVE';
         try{
           // This diagnostic starts AFTER the 20-second launch deadline.

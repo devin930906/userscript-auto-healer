@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { access, lstat, mkdtemp, mkdir, open, realpath, rm, writeFile } from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, win32 } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -11,11 +12,17 @@ import { openApprovedTarget, type TargetNavigationStage } from '../../src/browse
 import {observeApprovedDom} from '../../src/observe/dom-observer';
 import { prepareApprovedIsolatedProfile, preflightChrome } from '../../src/browser/chrome-launcher';
 import { createServer } from 'node:http';
-import { execFile, spawn } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import {PassThrough} from 'node:stream';
 import { promisify } from 'node:util';
 import { parseWindowsLoopbackListeners, resolveWindowsNetstatExecutable } from '../../src/browser/cdp-session';
 import { hasUnsafePathLink } from '../../src/version/path-boundary';
+import {
+  createBoundedChromeWarmupStderrObserver,
+  type ChromeWarmupStderrSummary,
+  shouldDisableGpuForLocalProfileWarmup,
+  shouldRunLocalOwnedChromeBootstrapDiagnostic
+} from './chrome-warmup-stderr';
 
 test('TASK-005/TEST-006/008/009: boot-log parser accepts only the expected loopback DevTools marker',()=>{
  const valid='[123:456:1127/080000.123:INFO] DevTools listening on ws://127.0.0.1:9222/devtools/browser/abc_DEF-123';
@@ -96,6 +103,88 @@ test('TASK-005/TEST-006/008/009: bounded stderr observer recognizes a split allo
  assert.equal(rejected,0);
 });
 
+test('TASK-005: Chrome warmup stderr is reduced to bounded fixed categories',()=>{
+  const {createBoundedChromeWarmupStderrObserver}=require('./chrome-warmup-stderr') as {
+    createBoundedChromeWarmupStderrObserver:()=>{
+      observe(chunk:Buffer|string):void;
+      finish():void;
+      summary:()=>{
+        warning:boolean;error:boolean;fatal:boolean;
+        warningCategories:ReadonlyArray<'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        errorCategories:ReadonlyArray<'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        fatalCategories:ReadonlyArray<'GPU'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        warningSources:ReadonlyArray<'GPU_INIT'|'GPU_PROCESS'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        errorSources:ReadonlyArray<'GPU_INIT'|'GPU_PROCESS'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+        fatalSources:ReadonlyArray<'GPU_INIT'|'GPU_PROCESS'|'PROFILE'|'SANDBOX'|'SINGLETON'|'OTHER'>;
+      };
+    };
+  };
+  const observer=createBoundedChromeWarmupStderrObserver();
+  observer.observe(Buffer.from('[12:34:INFO:note] C:\\Users\\Secret\\path\\token\n'));
+  observer.observe(Buffer.from('[12:34:ERROR:chrome_process_singleton_win.cc(42)] private profile\n'));
+  observer.observe(Buffer.from('[12:34:1127/080000.123:FATAL:gpu_init.cc(7)] private renderer\n'));
+  observer.observe(Buffer.from('[12:34:WAR'));
+  observer.observe(Buffer.from('NING:sandbox_init.cc(9)] private details\n'));
+  observer.finish();
+  const summary=observer.summary();
+  assert.deepEqual(summary,{
+    warning:true,error:true,fatal:true,
+    warningCategories:['SANDBOX'],
+    errorCategories:['PROFILE','SINGLETON'],
+    fatalCategories:['GPU'],
+    warningSources:['SANDBOX'],
+    errorSources:['SINGLETON'],
+    fatalSources:['GPU_INIT']
+  });
+  const serialized=JSON.stringify(summary);
+  assert.ok(!serialized.includes('Secret'));
+  assert.ok(!serialized.includes('private'));
+  assert.ok(!serialized.includes('chrome_process_singleton'));
+  assert.ok(!serialized.includes('gpu_init.cc'));
+
+  const bodyOnly=createBoundedChromeWarmupStderrObserver();
+  bodyOnly.observe(Buffer.from('[12:34:INFO] private body :FATAL:gpu_init.cc(7)]'));
+  bodyOnly.finish();
+  assert.deepEqual(bodyOnly.summary(),{
+    warning:false,error:false,fatal:false,
+    warningCategories:[],errorCategories:[],fatalCategories:[],
+    warningSources:[],errorSources:[],fatalSources:[]
+  });
+});
+
+test('TASK-005: GPU-disabled warmup is limited to explicit local diagnostics',()=>{
+  const {shouldDisableGpuForLocalProfileWarmup}=require('./chrome-warmup-stderr') as {
+    shouldDisableGpuForLocalProfileWarmup:(
+      platform:string,localOptIn:string|undefined,requested:string|undefined,
+      githubActions:string|undefined
+    )=>boolean;
+  };
+  assert.deepEqual([
+    shouldDisableGpuForLocalProfileWarmup('win32','true','true',undefined),
+    shouldDisableGpuForLocalProfileWarmup('win32','true','true','true'),
+    shouldDisableGpuForLocalProfileWarmup('win32','true','false',undefined),
+    shouldDisableGpuForLocalProfileWarmup('win32',undefined,'true',undefined),
+    shouldDisableGpuForLocalProfileWarmup('linux','true','true',undefined)
+  ],[true,false,false,false,false]);
+});
+
+test('TASK-005: owned-CDP local diagnostic requires explicit opt-ins and a temp root',()=>{
+  const {shouldRunLocalOwnedChromeBootstrapDiagnostic}=require('./chrome-warmup-stderr') as {
+    shouldRunLocalOwnedChromeBootstrapDiagnostic:(
+      platform:string,githubActions:string|undefined,localOptIn:string|undefined,
+      bootLogOptIn:string|undefined,runnerTemp:string|undefined
+    )=>boolean;
+  };
+  assert.deepEqual([
+    shouldRunLocalOwnedChromeBootstrapDiagnostic('win32',undefined,'true','true','C:\\temp'),
+    shouldRunLocalOwnedChromeBootstrapDiagnostic('win32','true','true','true','C:\\temp'),
+    shouldRunLocalOwnedChromeBootstrapDiagnostic('win32',undefined,undefined,'true','C:\\temp'),
+    shouldRunLocalOwnedChromeBootstrapDiagnostic('win32',undefined,'true',undefined,'C:\\temp'),
+    shouldRunLocalOwnedChromeBootstrapDiagnostic('win32',undefined,'true','true',undefined),
+    shouldRunLocalOwnedChromeBootstrapDiagnostic('linux',undefined,'true','true','/tmp')
+  ],[true,false,false,false,false,false]);
+});
+
 const execFileAsync=promisify(execFile);
 
 /** The dedicated Chrome test has repeatedly passed while the same Chrome
@@ -123,7 +212,7 @@ test('TASK-005/TEST-006/008/009: manual same-runner full-suite differential reta
   assert.doesNotMatch(workflow,/UAH_.*TIMEOUT_OVERRIDE|SKIP_CHROME_OWNERSHIP/);
 });
 
-test('TASK-005/TEST-006/008/009: cold vs preinitialized profile diagnostic is manual-only and bounded',()=>{
+test('TASK-005/TEST-006/008/009: cold vs preinitialized profile diagnostic is opt-in and bounded',()=>{
   const workflow=readFileSync(join(process.cwd(),
     '.github/workflows/task005-portable-product-check.yml'),'utf8');
   const source=readFileSync(join(process.cwd(),
@@ -146,9 +235,194 @@ test('TASK-005/TEST-006/008/009: cold vs preinitialized profile diagnostic is ma
   assert.match(source,/closeGracefully/);
   assert.match(source,/waitForOwnedChromeShutdown/);
   assert.match(source,/assert\.notEqual\(process\.env\.UAH_TEST_CHROME_CPU_PRESSURE,'true'/);
+  assert.match(source,/UAH_TEST_LOCAL_CHROME_DIAGNOSTIC/);
+  const warmupTimeoutBranch=source.match(/if\(warmupExit===null\)\{([\s\S]*?)\n  \}/)?.[1];
+  assert.ok(warmupTimeoutBranch,'Bounded warmup timeout branch remains explicit');
+  assert.match(warmupTimeoutBranch,/warmupStderr\.summary\(\)/,
+    'Timed-out warmup must report only its bounded stderr categories');
   assert.doesNotMatch(source,/assert\.ifError\(warmup(?:Exit|Close)\.error\)/);
   assert.match(workflow,/GITHUB_EVENT_NAME -eq 'workflow_dispatch'/);
   assert.doesNotMatch(workflow,/UAH_.*TIMEOUT_OVERRIDE|SKIP_CHROME_OWNERSHIP/);
+});
+
+test('TASK-005: explicit local headless Chrome diagnostic is confined to its temporary profile',async t=>{
+  if(process.platform!=='win32')return t.skip('Windows path boundary only');
+  const {EventEmitter}=require('node:events') as typeof import('node:events');
+  const cp=require('node:child_process') as typeof import('node:child_process');
+  const launcher=require('../../src/browser/chrome-launcher') as
+    typeof import('../../src/browser/chrome-launcher');
+  const cdp=require('../../src/browser/cdp-session') as
+    typeof import('../../src/browser/cdp-session');
+  const runId=randomUUID().replace(/-/g,'');
+  const rootPath=join(tmpdir(),'uah-task005-local-'+runId);
+  await mkdir(rootPath);
+  await writeFile(join(rootPath,'.uah-task005-local-diagnostic-run'),runId,{flag:'wx'});
+  const root=await realpath(rootPath);
+  const profile=join(root,'profile');
+  await mkdir(profile);
+  const outsideRootId=randomUUID().replace(/-/g,'');
+  const outsideRoot=join(process.cwd(),'uah-task005-local-'+outsideRootId);
+  await mkdir(outsideRoot);
+  const outsideProfile=join(outsideRoot,'existing-profile');
+  await mkdir(outsideProfile);
+  const staleRootId=randomUUID().replace(/-/g,'');
+  const staleRoot=join(tmpdir(),'uah-task005-local-'+staleRootId);
+  await mkdir(staleRoot);
+  const staleProfile=join(staleRoot,'existing-profile');
+  await mkdir(staleProfile);
+  const cfg=config('C:\\synthetic\\chrome.exe',profile,12174);
+  const saved={actions:process.env.GITHUB_ACTIONS,local:process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC,
+    runId:process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID,
+    runnerTemp:process.env.RUNNER_TEMP};
+  let selectedConfig=cfg;
+  let spawnCount=0;
+  let observedArgs:ReadonlyArray<string>=[];
+  let child=Object.assign(new EventEmitter(),{
+    pid:41274,exitCode:null as number|null,killed:false,signalCode:null as string|null,
+    kill(){this.killed=true;return true;}
+  });
+  let session:Awaited<ReturnType<typeof launchApprovedIsolatedChrome>>|undefined;
+  try{
+    delete process.env.GITHUB_ACTIONS;
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC='true';
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID=runId;
+    process.env.RUNNER_TEMP=root;
+    t.mock.method(launcher,'preflightChrome',async()=>(
+      ({ok:true as const,status:'PATH_AND_PORT_CHECKED_ONLY' as const,
+        config:selectedConfig,runtimeIdentityVerified:false as const})
+    ));
+    t.mock.method(launcher,'inspectWindowsChromeBinary',async()=>(
+      ({ok:true as const,status:'SIGNED_GOOGLE_CHROME_BINARY' as const,
+        version:'155.0.1.1',publisher:'Google LLC' as const,runtimeVerified:false as const})
+    ));
+    t.mock.method(cp,'spawn',(_file:string,args?:ReadonlyArray<string>)=>{
+      spawnCount++;
+      observedArgs=Array.from(args??[]);
+      child=Object.assign(new EventEmitter(),{
+        pid:41274,exitCode:null as number|null,killed:false,signalCode:null as string|null,
+        kill(){this.killed=true;return true;}
+      });
+      return child as unknown as import('node:child_process').ChildProcess;
+    });
+    t.mock.method(cdp,'verifyWindowsLoopbackListenerPid',async()=>(
+      ({ok:true as const,status:'LISTENER_PID_MATCH_ONLY' as const,
+        pid:41274,executableVerified:false as const})
+    ));
+    t.mock.method(cdp,'verifyCdpBrowserWebSocket',async()=>true);
+    t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify({
+      Browser:'Chrome/155.0.1.1',
+      webSocketDebuggerUrl:`ws://127.0.0.1:${selectedConfig.remoteDebuggingPort}/devtools/browser/abcdefgh-1234`
+    })));
+
+    session=await launchApprovedIsolatedChrome(cfg,{userApproved:true,testHeadless:true});
+    assert.equal(session.ok,true,JSON.stringify(session));
+    assert.ok(observedArgs.includes('--headless=new'));
+    if(session.ok)session.stop();
+
+    selectedConfig=config('C:\\synthetic\\chrome.exe',
+      'C:\\outside-profile\\Chrome\\User Data',12175);
+    child=Object.assign(new EventEmitter(),{
+      pid:41275,exitCode:null as number|null,killed:false,signalCode:null as string|null,
+      kill(){this.killed=true;return true;}
+    });
+    const denied=await launchApprovedIsolatedChrome(selectedConfig,
+      {userApproved:true,testHeadless:true});
+    assert.deepEqual(denied,{ok:false,code:'NOT_AUTHORIZED'});
+    assert.equal(spawnCount,1,'a local diagnostic must never launch outside its temporary root');
+
+    // A caller cannot widen the test root by pointing RUNNER_TEMP at a
+    // workspace directory that contains an existing Profile.
+    process.env.RUNNER_TEMP=outsideRoot;
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID=outsideRootId;
+    selectedConfig=config('C:\\synthetic\\chrome.exe',outsideProfile,12176);
+    const outsideTempRoot=await launchApprovedIsolatedChrome(selectedConfig,
+      {userApproved:true,testHeadless:true});
+    if(outsideTempRoot.ok)outsideTempRoot.stop();
+    assert.deepEqual(outsideTempRoot,{ok:false,code:'NOT_AUTHORIZED'});
+    assert.equal(spawnCount,1,'RUNNER_TEMP must remain under the system temp directory');
+
+    // A pre-existing Profile inside a correctly named system temp root is still
+    // rejected unless this run created the matching isolation marker.
+    process.env.RUNNER_TEMP=await realpath(staleRoot);
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID=staleRootId;
+    selectedConfig=config('C:\\synthetic\\chrome.exe',staleProfile,12178);
+    const staleTempRoot=await launchApprovedIsolatedChrome(selectedConfig,
+      {userApproved:true,testHeadless:true});
+    if(staleTempRoot.ok)staleTempRoot.stop();
+    assert.deepEqual(staleTempRoot,{ok:false,code:'NOT_AUTHORIZED'});
+    assert.equal(spawnCount,1,'a pre-existing Profile cannot reuse a run-specific temp root');
+  }finally{
+    if(session?.ok)session.stop();
+    t.mock.reset();
+    for(const [key,value] of [
+      ['GITHUB_ACTIONS',saved.actions],
+      ['UAH_TEST_LOCAL_CHROME_DIAGNOSTIC',saved.local],
+      ['UAH_TEST_LOCAL_CHROME_DIAGNOSTIC_RUN_ID',saved.runId],
+      ['RUNNER_TEMP',saved.runnerTemp]
+    ] as const){
+      if(value===undefined)delete process.env[key];
+      else process.env[key]=value;
+    }
+    await rm(root,{recursive:true,force:true}).catch(()=>undefined);
+    await rm(outsideRoot,{recursive:true,force:true}).catch(()=>undefined);
+    await rm(staleRoot,{recursive:true,force:true}).catch(()=>undefined);
+  }
+});
+
+test('TASK-005: local diagnostic wrapper accepts TAP success and rejects skip',async t=>{
+  if(process.platform!=='win32')return t.skip('Windows PowerShell integration only');
+  const pwsh=spawnSync('where.exe',['pwsh'],{encoding:'utf8'});
+  const pwshPath=pwsh.status===0?pwsh.stdout.split(/\r?\n/)[0]?.trim():undefined;
+  if(!pwshPath)return t.skip('PowerShell 7 is unavailable');
+
+  const harness=await mkdtemp(join(tmpdir(),'uah-task005-wrapper-test-'));
+  const repository=join(harness,'repo');
+  const scripts=join(repository,'scripts');
+  const nodeModules=join(repository,'node_modules');
+  const distTests=join(repository,'dist','tests','browser');
+  await Promise.all([
+    mkdir(scripts,{recursive:true}),
+    mkdir(nodeModules,{recursive:true}),
+    mkdir(distTests,{recursive:true})
+  ]);
+  const scriptPath=join(scripts,'Invoke-Task005LocalDiagnostic.ps1');
+  await writeFile(join(repository,'package.json'),JSON.stringify({
+    name:'task005-wrapper-fixture',
+    scripts:{build:'node scripts/mock-build.js'}
+  }));
+  await writeFile(join(scripts,'mock-build.js'),'process.exit(0);\n');
+  await writeFile(join(distTests,'owned-chrome.test.js'),[
+    "const {test}=require('node:test');",
+    "test('TASK-005/TEST-006/008/009: cold-versus-preinitialized profile',t=>{if(process.env.UAH_TASK005_WRAPPER_SKIP==='true')t.skip('No official Chrome binary on runner');});",
+    ''
+  ].join('\n'));
+  await writeFile(scriptPath,readFileSync(
+    join(process.cwd(),'scripts','Invoke-Task005LocalDiagnostic.ps1')));
+
+  const env={...process.env};
+  delete env.GITHUB_ACTIONS;
+  delete env.GITHUB_EVENT_NAME;
+  delete env.NODE_TEST_CONTEXT;
+  try{
+    const skipped=spawnSync(pwshPath,[
+      '-NoLogo','-NoProfile','-File',scriptPath
+    ],{encoding:'utf8',env:{...env,UAH_TASK005_WRAPPER_SKIP:'true'},cwd:harness,timeout:30000});
+    assert.equal(skipped.error,undefined,skipped.error?.message);
+    assert.match(skipped.stdout+skipped.stderr,/No official Chrome binary on runner/);
+    assert.equal(skipped.status,1,
+      'a zero-exit skipped Node test must not be accepted as a successful profile comparison');
+    assert.match(skipped.stdout,/ok 1 - TASK-005\/TEST-006\/008\/009: cold-versus-preinitialized profile # SKIP/);
+
+    const passed=spawnSync(pwshPath,[
+      '-NoLogo','-NoProfile','-File',scriptPath
+    ],{encoding:'utf8',env:{...env,UAH_TASK005_WRAPPER_SKIP:'false'},cwd:harness,timeout:30000});
+    assert.equal(passed.error,undefined,passed.error?.message);
+    assert.equal(passed.status,0,
+      `a non-skipped TAP test must pass the wrapper: ${passed.stderr}`);
+    assert.match(passed.stdout,/ok 1 - TASK-005\/TEST-006\/008\/009: cold-versus-preinitialized profile\s*$/m);
+  }finally{
+    await rm(harness,{recursive:true,force:true}).catch(()=>undefined);
+  }
 });
 
 function config(executablePath:string,userDataDir:string,port=9223) {
@@ -387,7 +661,12 @@ function redactedLocalListenerFromNetstat(output:unknown,port:number):'0'|'1'|'?
   return pids.length?'1':'0';
 }
 async function readTestOnlyLocalListenerPresence(port:number):Promise<'0'|'1'|'?'>{
-  if(process.platform!=='win32'||process.env.GITHUB_ACTIONS!=='true')return '?';
+  const localDiagnostic=shouldRunLocalOwnedChromeBootstrapDiagnostic(
+    process.platform,process.env.GITHUB_ACTIONS,
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC,
+    process.env.UAH_TEST_CHROME_BOOT_LOG,process.env.RUNNER_TEMP);
+  if(process.platform!=='win32'||
+     (process.env.GITHUB_ACTIONS!=='true'&&!localDiagnostic))return '?';
   try{
     const native=resolveWindowsNetstatExecutable(process.env.SystemRoot);
     if(!native||await hasUnsafePathLink(native)||!(await lstat(native)).isFile())
@@ -829,6 +1108,10 @@ test('TEST-006: executable masquerading as Chrome cannot be launched',async t=>{
 function createBoundedTargetNavigationStageCounts(){
  const permitted=new Set<TargetNavigationStage>([
   'TAB_CREATED','TAB_CREATION_FAILED',
+  'TAB_CREATE_SOCKET_OPEN','TAB_CREATE_COMMAND_SENT',
+  'TAB_CREATE_REMOTE_REJECTED','TAB_CREATE_INVALID_RESPONSE',
+  'TAB_CREATE_TIMEOUT','TAB_CREATE_ABORTED','TAB_CREATE_SEND_FAILED',
+  'TAB_CREATE_WEBSOCKET_ERROR','TAB_CREATE_WEBSOCKET_CLOSED',
   'LIST_TRANSPORT_FAILED','LIST_INVALID','LIST_NOT_MATCHED',
   'TARGET_ID_MISMATCH','MAIN_FRAME_PENDING','MAIN_FRAME_CONFIRMED',
   'MAIN_FRAME_ABOUT_BLANK','MAIN_FRAME_MISSING_URL',
@@ -906,8 +1189,14 @@ test('TASK-008/TEST-013: owned Chrome target fixture diagnostics remain bounded 
 });
 
 test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',async t=>{
-  if(process.platform!=='win32'||process.env.GITHUB_ACTIONS!=='true'){
-    t.skip('Dedicated signed Chrome Windows Actions only');return;
+  const actionsDiagnostic=process.platform==='win32'&&
+    process.env.GITHUB_ACTIONS==='true';
+  const localDiagnostic=shouldRunLocalOwnedChromeBootstrapDiagnostic(
+    process.platform,process.env.GITHUB_ACTIONS,
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC,
+    process.env.UAH_TEST_CHROME_BOOT_LOG,process.env.RUNNER_TEMP);
+  if(!actionsDiagnostic&&!localDiagnostic){
+    t.skip('Requires Windows Actions or an explicit local temp-profile diagnostic');return;
   }
   let chrome:string|undefined;
   for(const base of [process.env['PROGRAMFILES'],process.env['PROGRAMFILES(X86)'],process.env.LOCALAPPDATA]) {
@@ -916,12 +1205,23 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
     try{await access(candidate);chrome=candidate;break;}catch{ /* other location */ }
   }
   if(!chrome){t.skip('No official Chrome binary on runner');return;}
-  // The manual CI logging mode confines this test-owned Profile to RUNNER_TEMP.
-  // Other Windows CI runs retain their existing temporary test path.
-  const ciLogRoot=process.env.GITHUB_ACTIONS==='true'&&
+  // Manual CI or explicit local diagnostic mode confines this test-owned
+  // Profile to RUNNER_TEMP. Other Windows CI runs retain their temp path.
+  const diagnosticRoot=(process.env.GITHUB_ACTIONS==='true'&&
     process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&
-    process.env.UAH_TEST_CHROME_BOOT_LOG==='true'&&process.env.RUNNER_TEMP;
-  const root=await mkdtemp(join(ciLogRoot||tmpdir(),'uah-owned-chrome-test-'));
+    process.env.UAH_TEST_CHROME_BOOT_LOG==='true'&&process.env.RUNNER_TEMP)||
+    (localDiagnostic?process.env.RUNNER_TEMP:undefined);
+  if(localDiagnostic){
+    const requestedRoot=process.env.RUNNER_TEMP!;
+    const rootStat=await lstat(requestedRoot);
+    assert.ok(rootStat.isDirectory()&&!rootStat.isSymbolicLink(),
+      'Local diagnostic root must be a real directory');
+    const canonicalRoot=await realpath(requestedRoot);
+    assert.equal(win32.normalize(requestedRoot).toLowerCase(),
+      win32.normalize(canonicalRoot).toLowerCase(),
+      'Local diagnostic root must already be canonical');
+  }
+  const root=await mkdtemp(join(diagnosticRoot||tmpdir(),'uah-owned-chrome-test-'));
   let profile=join(root,'profile');
   let stop:()=>void=()=>{};
   let unexpectedExits=0;
@@ -963,6 +1263,7 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
   let timeline=createBoundedChromeBootstrapTimeline();
   let listenerTimeline=createBoundedListenerPresenceTimeline();
   let bootLogAttempt=0;
+  const chromeStderrSummaries:ChromeWarmupStderrSummary[]=[];
   const launchWithBoundedMarkers=async()=>{
     const attemptProfile=profile;
     const attemptPort=port;
@@ -974,11 +1275,16 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
     const started=performance.now();
     launchBegan=started;
     chromeSpawnObservedAt=undefined;
-    currentStderrObserver=ciLogRoot?createBoundedDevToolsMarkerObserver(attemptPort,()=>{
+    const devToolsMarkerObserver=createBoundedDevToolsMarkerObserver(attemptPort,()=>{
       bootLogMarkerObserved=true;
       bootLogMarkerBucket=chromeBootRelativeBucket(
         chromeSpawnObservedAt===undefined?Number.NaN:performance.now()-chromeSpawnObservedAt);
-    }):undefined;
+    });
+    const chromeStderrObserver=createBoundedChromeWarmupStderrObserver();
+    currentStderrObserver=diagnosticRoot?(chunk:Buffer|string)=>{
+      chromeStderrObserver.observe(chunk);
+      devToolsMarkerObserver(chunk);
+    }:undefined;
     let sampling=false,latestListenerSampleMs=-Infinity;
     const poll=async()=>{
       if(sampling)return;
@@ -1002,7 +1308,10 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
       pressure.stop();
       clearInterval(interval);
       currentStderrObserver=undefined;
-      if(ciLogRoot){
+      if(diagnosticRoot){
+        chromeStderrObserver.finish();
+        if(chromeStderrSummaries.length<2)
+          chromeStderrSummaries.push(chromeStderrObserver.summary());
         t.diagnostic('CDP_CHROME_BOOT_LOG_MARKER_'+attemptNumber+'='+JSON.stringify({
           observed:bootLogMarkerObserved,
           relativeTimeBucket:bootLogMarkerBucket,
@@ -1036,6 +1345,8 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
   // Print only fixed stage labels and their counts on failure: no Chrome PID,
   // profile path, port, endpoint URL, version or returned response body.
   if(!result.ok){
+    if(chromeStderrSummaries.length)
+      t.diagnostic('CDP_CHROME_STDERR_SUMMARIES='+JSON.stringify(chromeStderrSummaries));
     const counts:Record<string,number>={};
     for(const stage of startupStages)counts[stage]=(counts[stage]??0)+1;
     t.diagnostic('CDP_STARTUP_STAGE_COUNTS='+JSON.stringify(counts));
@@ -1063,6 +1374,11 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
     'CDP_VERSION_REJECTED','CDP_VERSION_PARSED','CHILD_RUNNING_NO_CDP',
     'CDP_PID_PROOF_STARTED','CDP_PID_PROOF_VERIFIED','CDP_PID_PROOF_REJECTED',
     'CDP_WS_PROOF_STARTED','CDP_WS_PROOF_VERIFIED','CDP_WS_PROOF_REJECTED',
+    'CDP_WS_INPUT_REJECTED','CDP_WS_URL_REJECTED','CDP_WS_ABORTED','CDP_WS_TIMEOUT',
+    'CDP_WS_SOCKET_OPEN','CDP_WS_GET_VERSION_SENT','CDP_WS_UNSOLICITED_MESSAGE',
+    'CDP_WS_INVALID_RESPONSE','CDP_WS_REMOTE_ERROR','CDP_WS_VERSION_MISMATCH',
+    'CDP_WS_VERSION_MATCHED','CDP_WS_SEND_FAILED','CDP_WS_SOCKET_ERROR',
+    'CDP_WS_SOCKET_CLOSED',
     'CDP_POST_VERSION_DEADLINE']);
   assert.ok(startupStages.every(stage=>allowed.has(stage)),
     'diagnostic stages must only use fixed redacted labels');
@@ -1241,10 +1557,14 @@ test('TEST-006/008/009: isolated signed Chrome presents owned CDP HTTP only',asy
  * Profile, Chrome process, CDP endpoint or application setting is accessed.
  */
 test('TASK-005/TEST-006/008/009: cold-versus-preinitialized profile',async t=>{
-  if(process.platform!=='win32'||process.env.GITHUB_ACTIONS!=='true'||
-     process.env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
+  const actionsDiagnostic=process.platform==='win32'&&
+    process.env.GITHUB_ACTIONS==='true'&&
+    process.env.GITHUB_EVENT_NAME==='workflow_dispatch';
+  const localDiagnostic=process.platform==='win32'&&
+    process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC==='true';
+  if((!actionsDiagnostic&&!localDiagnostic)||
      process.env.UAH_TEST_CHROME_PROFILE_PREINIT_COMPARE!=='true'){
-    t.skip('Manual signed-Chrome Windows Actions diagnostic only');return;
+    t.skip('Requires an explicit isolated Windows diagnostic opt-in');return;
   }
   assert.notEqual(process.env.UAH_TEST_CHROME_CPU_PRESSURE,'true',
     'profile comparison cannot run with synthetic CPU pressure');
@@ -1356,12 +1676,29 @@ test('TASK-005/TEST-006/008/009: cold-versus-preinitialized profile',async t=>{
     '--disable-background-networking','--disable-background-mode',
     '--user-data-dir='+warmProfile,'--dump-dom','about:blank'
   ];
+  const disableGpuForWarmup=shouldDisableGpuForLocalProfileWarmup(
+    process.platform,process.env.UAH_TEST_LOCAL_CHROME_DIAGNOSTIC,
+    process.env.UAH_TEST_CHROME_PROFILE_PREINIT_DISABLE_GPU,
+    process.env.GITHUB_ACTIONS);
+  if(disableGpuForWarmup)warmupArgs.unshift('--disable-gpu');
+  t.diagnostic('TASK005_PROFILE_PREINIT_WARMUP_GPU='+
+    (disableGpuForWarmup?'DISABLED':'DEFAULT'));
+  const warmupStderr=createBoundedChromeWarmupStderrObserver();
   assert.ok(!warmupArgs.some(arg=>arg.startsWith('--remote-debugging-')),
     'The one-time Profile initializer must not enable a CDP endpoint');
-  warmupChild=spawn(chrome,warmupArgs,{windowsHide:true,stdio:'ignore'});
+  warmupChild=spawn(chrome,warmupArgs,{
+    windowsHide:true,stdio:['ignore','ignore','pipe']
+  });
+  warmupChild.stderr?.on('data',(chunk:Buffer|string)=>warmupStderr.observe(chunk));
   warmupClosed=new Promise(resolve=>{
-    warmupChild!.once('error',error=>resolve({code:null,signal:null,error}));
-    warmupChild!.once('close',(code,signal)=>resolve({code,signal}));
+    warmupChild!.once('error',error=>{
+      warmupStderr.finish();
+      resolve({code:null,signal:null,error});
+    });
+    warmupChild!.once('close',(code,signal)=>{
+      warmupStderr.finish();
+      resolve({code,signal});
+    });
   });
   const waitForWarmupClose=async(milliseconds:number)=>{
     let timer:ReturnType<typeof setTimeout>|undefined;
@@ -1375,12 +1712,19 @@ test('TASK-005/TEST-006/008/009: cold-versus-preinitialized profile',async t=>{
     await retireDisposableChromeTree(warmProfile);
     if(warmupChild.exitCode===null&&!warmupChild.killed)warmupChild.kill();
     const terminated=await waitForWarmupClose(5000);
+    warmupStderr.finish();
+    t.diagnostic('TASK005_PROFILE_PREINIT_WARMUP_STDERR_SUMMARY='+
+      JSON.stringify(warmupStderr.summary()));
     assert.ok(terminated,'Timed-out test-owned Chrome did not close after termination');
     assert.ok(!terminated.error,'Test-owned Chrome close emitted an error');
     const profileProcessTreeClosed=await waitForDisposableChromeExit(warmProfile,8000);
     assert.ok(profileProcessTreeClosed,
       'Timed-out test-owned Chrome process tree did not close');
     assert.fail('No-CDP profile initialization exceeded its 30-second bound');
+  }
+  if(warmupExit.code!==0||warmupExit.error){
+    t.diagnostic('TASK005_PROFILE_PREINIT_WARMUP_STDERR_SUMMARY='+
+      JSON.stringify(warmupStderr.summary()));
   }
   assert.ok(!warmupExit.error,'No-CDP profile initialization failed to spawn cleanly');
   assert.equal(warmupExit.code,0,'No-CDP Profile initialization must exit cleanly');
@@ -1404,7 +1748,12 @@ test('TASK-005/TEST-006/008/009: cold-versus-preinitialized profile',async t=>{
     'FETCH_RESET','HTTP_REJECTED','BODY_REJECTED','CDP_VERSION_REJECTED',
     'CDP_VERSION_PARSED','CHILD_RUNNING_NO_CDP','CDP_PID_PROOF_STARTED',
     'CDP_PID_PROOF_VERIFIED','CDP_PID_PROOF_REJECTED','CDP_WS_PROOF_STARTED',
-    'CDP_WS_PROOF_VERIFIED','CDP_WS_PROOF_REJECTED','CDP_POST_VERSION_DEADLINE'
+    'CDP_WS_PROOF_VERIFIED','CDP_WS_PROOF_REJECTED','CDP_POST_VERSION_DEADLINE',
+    'CDP_WS_INPUT_REJECTED','CDP_WS_URL_REJECTED','CDP_WS_ABORTED','CDP_WS_TIMEOUT',
+    'CDP_WS_SOCKET_OPEN','CDP_WS_GET_VERSION_SENT','CDP_WS_UNSOLICITED_MESSAGE',
+    'CDP_WS_INVALID_RESPONSE','CDP_WS_REMOTE_ERROR','CDP_WS_VERSION_MISMATCH',
+    'CDP_WS_VERSION_MATCHED','CDP_WS_SEND_FAILED','CDP_WS_SOCKET_ERROR',
+    'CDP_WS_SOCKET_CLOSED'
   ]);
   const launchArm=async(label:'COLD'|'WARM',profile:string,port:number)=>{
     const cfg=config(chrome!,profile,port);
@@ -2773,8 +3122,10 @@ test('TASK-005/TEST-009/026: browser WebSocket identity frames are bounded and t
   const websocket='ws://127.0.0.1:'+port+'/devtools/browser/abcdefgh-1234';
   const check=async(payload:unknown,expected:boolean)=>{
     callbacks.clear();
+    const diagnosticStages:string[]=[];
     const before=outbound;
-    const pending=verifyCdpBrowserWebSocket(websocket,port,version);
+    const pending=verifyCdpBrowserWebSocket(
+      websocket,port,version,undefined,stage=>diagnosticStages.push(stage));
     const opened=callbacks.get('open')?.[0];
     assert.ok(opened,'a native getVersion request must have an open handler');
     opened();
@@ -2786,12 +3137,28 @@ test('TASK-005/TEST-009/026: browser WebSocket identity frames are bounded and t
       pending,delay(300).then(()=> 'STALLED' as const)
     ]);
     assert.equal(outcome,expected,'identity is trusted only for bounded text frames');
+    assert.ok(diagnosticStages.every(stage=>/^CDP_WS_[A-Z_]+$/.test(stage)),
+      'WebSocket diagnostics expose fixed stage labels only');
+    return diagnosticStages;
   };
   try{
-    await check(JSON.stringify({id:1,result:{product:'Chrome/'+version}}),true);
-    await check(JSON.stringify({id:1,result:{product:'Chrome/'+version},
-      padding:'x'.repeat(20000)}),false);
-    await check({toString(){coercions++;throw Error('PRIVATE_WEBSOCKET_DATA');}},false);
+    assert.deepEqual(await check(JSON.stringify({id:1,result:{product:'Chrome/'+version}}),true),[
+      'CDP_WS_SOCKET_OPEN','CDP_WS_GET_VERSION_SENT','CDP_WS_VERSION_MATCHED'
+    ]);
+    assert.deepEqual(await check(JSON.stringify({id:1,result:{product:'Chrome/'+version},
+      padding:'x'.repeat(20000)}),false),[
+      'CDP_WS_SOCKET_OPEN','CDP_WS_GET_VERSION_SENT','CDP_WS_INVALID_RESPONSE'
+    ]);
+    assert.deepEqual(await check({toString(){coercions++;throw Error('PRIVATE_WEBSOCKET_DATA');}},false),[
+      'CDP_WS_SOCKET_OPEN','CDP_WS_GET_VERSION_SENT','CDP_WS_INVALID_RESPONSE'
+    ]);
+    assert.deepEqual(await check(JSON.stringify({id:1,error:{code:-32000,
+      message:'PRIVATE_SERVER_MESSAGE'}}),false),[
+      'CDP_WS_SOCKET_OPEN','CDP_WS_GET_VERSION_SENT','CDP_WS_REMOTE_ERROR'
+    ]);
+    assert.deepEqual(await check(JSON.stringify({id:1,result:{product:'Chrome/other'}}),false),[
+      'CDP_WS_SOCKET_OPEN','CDP_WS_GET_VERSION_SENT','CDP_WS_VERSION_MISMATCH'
+    ]);
     assert.equal(coercions,0,'binary/foreign frame object must not invoke coercion');
   }finally{globalThis.WebSocket=nativeSocket;}
 });

@@ -248,6 +248,13 @@
 - **当前状态**：待人工验收
 - **实际结果**：未在下一次 Stable 冻结候选上执行，候选 SHA 尚未指定。不得从代码存在、构建结果或局部技术验证推断本测试已通过。
 
+#### TASK-005 本机隔离 Chrome/CDP 诊断入口
+
+- 从仓库根目录运行 `pwsh -NoLogo -NoProfile -File .\scripts\Invoke-Task005LocalDiagnostic.ps1 -OwnedChromeBootstrap`，执行签名 Chrome、自管回环 CDP 和实例归属验证。运行相同命令但省略 `-OwnedChromeBootstrap`，执行无 CDP 预初始化、冷启动和预热后启动对照。脚本也可从任意目录以实际绝对路径调用。
+- 诊断开关只在本次脚本进程内有效。每次创建系统临时目录下的唯一诊断根，校验规范路径、随机目录名和本次运行标记。Chrome 必须通过既有 Google Authenticode 检查，Profile 由测试新建，测试保持应用的 PID、HTTP 和 WebSocket 身份检查。
+- 本机入口通过 TAP 的指定通过行判定成功，并将跳过、缺少通过行及测试失败作为非零退出。记下实际模式、提交 SHA、退出码、脱敏阶段摘要及跳过原因。不同 Windows 执行身份的结果分别登记。
+- 本机开发分别使用上述命令取得诊断证据，并只读核对 GitHub 集成状态。TEST-006/008/009 的 Stable 候选验收和真实用户环境验收仍按对应条目执行。
+
 #### <code>TEST-010</code> — 真实页面采集可见性边界
 
 - **测试编号**：TEST-010
