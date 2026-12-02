@@ -131,6 +131,7 @@ Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景
 - 2026-12-01 以 Chromium 141 与 145 分别复核同一签名 Tampermonkey 5.5.1 临时脚本安装。两版本均未出现安装确认页。141 记录到 HTTP 200 后触发下载，管理页在 15 秒内始终无可见控件。145 也未识别到管理控件，根因及产品注入、GM 和业务验收仍待验证。详见 [Issue #486](https://github.com/devin930906/userscript-auto-healer/issues/486)。
 - 2026-12-01 以编译基线 e0ed4d05300abba39117d8996dd063eae2dda558 和实际 Electron 载荷，用经过发行者数字签名校验的便携 Inno Setup 6.7.3 编译生产安装模板。同期诊断 ZIP 的 160 个文件均通过逐文件 SHA-256 比对。编译产物、散列和验收缺口见 [Issue #609](https://github.com/devin930906/userscript-auto-healer/issues/609)。冻结候选及正式运行验收仍待执行。
 - 2026-12-01 在同一 Windows、Chromium 141.0.7390.37 与 CI 签名包上完成隔离路径交叉对照。仅改用短 ASCII Profile 已恢复 Tampermonkey 5.4.1 的安装确认和原生 GM 合成夹具，仅缩短扩展路径仍失败。5.4.1 与 5.5.1 在短路径隔离环境各通过原生 GM、原件和候选三个用例，候选恢复及手工装回原件均有回执。精确基线 34d8dac08a2cf26c26f1d2bde1abf42cd165e430 的 [Windows 矩阵](https://github.com/devin930906/userscript-auto-healer/actions/runs/46678433152) 20 项实际通过。真实业务和完整支持矩阵仍待验，详见 [Issue #486](https://github.com/devin930906/userscript-auto-healer/issues/486)。
+- 2026-12-02 TASK-007 在应用自管 Chrome 的只读预检中展示 Chrome 报告的 Tampermonkey 安装来源。Windows 本机全量回归 1335 通过、0 失败、12 条件跳过；隔离 Chromium 141.0.7390.37 与 Tampermonkey 5.4.1 实测返回未打包来源。正式商店来源、注入、GM 与业务验证仍独立判定。实现和验证见 [PR #985](https://github.com/devin930906/userscript-auto-healer/pull/985) 及 [Issue #486](https://github.com/devin930906/userscript-auto-healer/issues/486)。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录
