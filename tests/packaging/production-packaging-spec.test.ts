@@ -149,3 +149,20 @@ test('TASK-021/GATE-011: existing release attachments must never be overwritten'
   const content = readFileSync(WORKFLOW_PATH, 'utf8');
   assert.doesNotMatch(content, /--clobber\b/, 'Official release assets must not be overwritten');
 });
+
+
+test('TASK-019/020: release smoke uses only a verified run-owned Electron profile', () => {
+  const content = readFileSync(SCRIPT_PATH, 'utf8');
+  assert.match(content, /\$userDataRoot\s*=\s*Join-Path \$temp 'smoke-user-data'/);
+  assert.match(content, /--user-data-dir=/);
+  assert.match(content, /--disk-cache-dir=/);
+  assert.match(content, /Assert-IsolatedDataRoot \$r \$profile/);
+  assert.doesNotMatch(content, /\$env:APPDATA/i);
+});
+
+test('TASK-019: release install smoke refuses existing registrations and uninstalls in finally', () => {
+  const content = readFileSync(SCRIPT_PATH, 'utf8');
+  assert.match(content, /\$installRegistryPaths\s*=\s*@\(/);
+  assert.match(content, /foreach \(\$path in \(\$installRegistryPaths[^]*?throw '已存在/);
+  assert.match(content, /Start-Process -FilePath \$exe[^]*?\} finally \{[^]*?Start-Process -FilePath \$uninstall/);
+});
