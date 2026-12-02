@@ -131,7 +131,7 @@ interface Window {
     startBrowser(port:number): Promise<{ok:boolean;code?:string;status?:string;chromeVersion?:string}>;
     connectExistingChrome(port:number): Promise<{ok:boolean;code?:string;status?:string;chromeVersion?:string}>;
     disconnectExistingChrome(): Promise<{ok:boolean;code?:string;status?:string}>;
-    inspectTampermonkey(): Promise<{ok:boolean;code?:string;status?:string;matchedRuntimeTargets?:number;version?:string;enabled?:'ENABLED'|'DISABLED'|'UNKNOWN';allowUserScripts?:'ENABLED'|'DISABLED'|'UNKNOWN'|'NOT_APPLICABLE';versionVerified?:boolean;permissionVerified?:boolean;extensionAuthenticityVerified?:false;storeProvenanceVerified?:false}>;
+    inspectTampermonkey(): Promise<{ok:boolean;code?:string;status?:string;matchedRuntimeTargets?:number;version?:string;installationSource?:'FROM_STORE'|'UNPACKED'|'THIRD_PARTY'|'UNKNOWN';enabled?:'ENABLED'|'DISABLED'|'UNKNOWN';allowUserScripts?:'ENABLED'|'DISABLED'|'UNKNOWN'|'NOT_APPLICABLE';versionVerified?:boolean;permissionVerified?:boolean;extensionAuthenticityVerified?:false;storeProvenanceVerified?:false}>;
     openTampermonkeyStore(): Promise<{ok:boolean;code?:string;status?:string;
       tampermonkeyVerified:false;gmApiVerified:false;businessVerified:false;
       automaticPatchAllowed:false}>;
@@ -1472,11 +1472,15 @@ inspectButton?.addEventListener('click',()=>void browserAction(async()=>{
    const userScripts=result.allowUserScripts==='ENABLED'?'已开启':
      result.allowUserScripts==='DISABLED'?'未开启':
      result.allowUserScripts==='NOT_APPLICABLE'?'不适用':'无法确认';
+   const installationSource=result.installationSource==='FROM_STORE'?'应用商店':
+     result.installationSource==='UNPACKED'?'未打包扩展':
+     result.installationSource==='THIRD_PARTY'?'第三方': '无法确认';
    const nextStep=result.enabled==='DISABLED'?'请在 chrome://extensions 手动启用扩展。 ':
      result.allowUserScripts==='DISABLED'?'请在 Tampermonkey 详情页手动开启 Allow User Scripts。 ':'';
    setBrowserStatus('独立 Chrome 已检测到 Tampermonkey，版本 '+(result.version??'未知')+
-     '；扩展状态：'+enabled+'；Allow User Scripts：'+userScripts+'。'+nextStep+
-     '此检查只证明管理页面显示的安装元数据，不证明扩展来源、脚本安装/注入、GM API 或业务恢复。');
+     '；扩展状态：'+enabled+'；Chrome 报告的安装来源：'+installationSource+
+     '；Allow User Scripts：'+userScripts+'。'+nextStep+
+     '此检查仅记录 Chrome 管理页面的元数据。安装来源证明、脚本安装和注入、GM API 与业务恢复仍待验证。');
   }
   else if(result.ok&&result.status==='NOT_INSTALLED')
    setBrowserStatus('独立 Chrome 的扩展管理页未找到官方 Tampermonkey ID。可点击「打开官方安装页」，在 Chrome 原生确认后安装，再重新检查；程序没有自动安装或修改权限。');

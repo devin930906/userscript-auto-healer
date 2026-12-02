@@ -21,12 +21,31 @@ test('TASK-007: exact Tampermonkey card yields metadata-only installation eviden
  assert.deepEqual(result,{
   ok:true,status:'INSTALLED_METADATA_HINT_ONLY',manager:'Tampermonkey',
   extensionId:TAMPERMONKEY_EXTENSION_ID,version:'5.4.1',
-  enabled:'ENABLED',allowUserScripts:'UNKNOWN',
+  installationSource:'UNKNOWN',enabled:'ENABLED',allowUserScripts:'UNKNOWN',
   extensionAuthenticityVerified:false,storeProvenanceVerified:false,
   versionVerified:true,permissionVerified:false,
   scriptInstallationVerified:false,scriptInjectionVerified:false,
   gmApiVerified:false,businessVerified:false
  });
+});
+
+test('TASK-007: Chrome installation source remains metadata without provenance or business trust',()=>{
+ for(const [input,expected] of [
+  ['FROM_STORE','FROM_STORE'],['UNPACKED','UNPACKED'],['THIRD_PARTY','THIRD_PARTY'],
+  ['UNKNOWN','UNKNOWN'],['UNRECOGNIZED','UNKNOWN'],[null,'UNKNOWN'],[{path:'private'},'UNKNOWN']
+ ] as const){
+  const result=parseTampermonkeyExtensionCardReceipt(card({installationSource:input}));
+  assert.ok(result.ok&&result.status==='INSTALLED_METADATA_HINT_ONLY');
+  assert.equal(result.installationSource,expected);
+  assert.equal(result.extensionAuthenticityVerified,false);
+  assert.equal(result.storeProvenanceVerified,false);
+  assert.equal(result.scriptInjectionVerified,false);
+  assert.equal(result.gmApiVerified,false);
+  assert.equal(result.businessVerified,false);
+ }
+ assert.deepEqual(parseTampermonkeyExtensionCardReceipt(card({
+  installationSource:'FROM_STORE',locationText:'private metadata'
+ })),{ok:false,code:'INVALID_CDP_RESPONSE'});
 });
 
 test('TASK-007: an authoritative empty manager inventory reports not installed',()=>{
@@ -134,6 +153,8 @@ test('TASK-007: user-script permission rejects malformed or ambiguous receipts',
 
 test('TASK-007: manager probes are fixed, read-only and never target extension origins',()=>{
  assert.match(TAMPERMONKEY_MANAGER_CARD_EXPRESSION,/extensions-item/);
+ assert.match(TAMPERMONKEY_MANAGER_CARD_EXPRESSION,/data\.location/);
+ assert.doesNotMatch(TAMPERMONKEY_MANAGER_CARD_EXPRESSION,/locationText|prettifiedPath/);
  assert.match(TAMPERMONKEY_MANAGER_CARD_EXPRESSION,new RegExp(TAMPERMONKEY_EXTENSION_ID));
  assert.match(TAMPERMONKEY_MANAGER_CARD_EXPRESSION,/didInitPage_/);
  assert.match(TAMPERMONKEY_MANAGER_CARD_EXPRESSION,/inventoryReady/);
