@@ -101,15 +101,17 @@ TASK-005/#510 的原始故障尚未在本机复现。TASK-007/#486 已在获准�
 
 ### 当前分支及未合并 PR
 
-默认分支 `main` 仍为 `f667c36951a82716f3ffc857d1271c676df21ba0`。本机分支 `codex/task005-local-stable-20261201` 已同步；草稿 PR [#984](https://github.com/devin930906/userscript-auto-healer/pull/984) 指向 `main`，当前不合并。Issue [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) 仍开放，因原始间歇性 `CDP_TIMEOUT` 尚未重现。准备 PR #981 的历史状态保留于原始记录。
+默认分支 `main` 当前为 `f667c36951a82716f3ffc857d1271c676df21ba0`。当前开放产品 PR 共 3 个：PR [#984](https://github.com/devin930906/userscript-auto-healer/pull/984) 为 TASK-005 草稿，分支 `codex/task005-local-stable-20261201`，Issue #510 仍因原始间歇性 `CDP_TIMEOUT` 未复现而开放；PR [#985](https://github.com/devin930906/userscript-auto-healer/pull/985) 为 TASK-007 正式审查中，head `2444a0a63374721f31e23dce68c103b24286ae66`；PR [#986](https://github.com/devin930906/userscript-auto-healer/pull/986) 为 TASK-019/020 打包隔离改动，head `093064ccfc6a97fcf4df991e859fab42d24fa52c`。#985、#986 均尚未合并，Squash 候选的 Required Status Check 缺失由 GOV-001 / [#987](https://github.com/devin930906/userscript-auto-healer/issues/987) 追踪。准备 PR #981 的历史状态保留于原始记录。
 
 ### 已知风险与待决策事项
 
-Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景、真实业务断言、用户 Windows 双包签署及发布版本仍需按任务核对。风险及恢复记载见 [安全与风险](SECURITY-RISK.md) 和 [最终人工验收](FINAL-MANUAL-ACCEPTANCE.md)。
+Chrome 间歇性故障根因、实际 Tampermonkey Profile、授权脚本/场景、真实业务断言、用户 Windows 双包签署及发布版本仍需按任务核对。另有独立治理阻断 GOV-001 / [#987](https://github.com/devin930906/userscript-auto-healer/issues/987)：仓库为个人账户拥有的公开仓库，当前不具备 GitHub Merge Queue 资格；在仓库所有者决定是否迁移至符合资格的 Organization 前，不修改 Ruleset、不降低保护、不增加检查写权限。该治理任务不计入 21 项产品任务分母。风险及恢复记载见 [安全与风险](SECURITY-RISK.md) 和 [最终人工验收](FINAL-MANUAL-ACCEPTANCE.md)。
 
 ### 下一项开发任务
 
-**恢复条件**：TASK-005 / [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) 需要可重复原始 `CDP_TIMEOUT` 或等价因果证据；本机不同 WebSocket/标签创建错误不足以支撑产品启动修复。TASK-007 / [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) 已取得真实脚本的单项业务正例。正式验收继续核对专用 Profile 归属、产品诊断、实际 GM 及配套业务反例。获得对应输入后按 P0 优先级恢复 TASK-005，否则从 TASK-007 继续；下游任务按 [开发计划](DEVELOPMENT-PLAN.md) 依赖解锁。
+**当前首要阻断：GOV-001 / [#987](https://github.com/devin930906/userscript-auto-healer/issues/987)**。现有 Ruleset `26307718` 要求严格的 `Issue coordination / stale round fence` 检查；PR #985/#986 的 PR Head 检查成功，但 Squash 合并候选 SHA 没有对应检查。仓库 owner type 为 `User` 且 visibility 为 `public`，当前不符合 GitHub Merge Queue 的资格。未获仓库所有者明确决定前，不迁移仓库、不改 Ruleset、不增加 `checks:write` / `statuses:write`，因此 #985/#986 暂不能安全整合。
+
+TASK-005 / [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) 仍为 P0 产品阻断：run #47985480876 和 #47986198805 均在 Windows 2025 成功，但没有复现历史 `CDP_TIMEOUT` 或建立根因；不得修改生产启动逻辑或关闭 Issue。TASK-007 / [#486](https://github.com/devin930906/userscript-auto-healer/issues/486) 的真实 Tampermonkey Profile、GM 与业务正反证据仍未完成。GOV-001 解阻后，先按原有审查与合并规则整合 #985/#986，再依 [开发计划](DEVELOPMENT-PLAN.md) 解锁下游任务。
 
 ### 最近验证与完成证据
 
