@@ -113,7 +113,7 @@ TASK-005 原始 Chrome/CDP 间歇性故障仍未在云端复现；PR #984 仅增
 - 两轮 Chrome 启动诊断 [47982145791](https://github.com/devin930906/userscript-auto-healer/actions/runs/47982145791)、[47983898744](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983898744) 均成功，但原始用户环境故障仍未复现。
 - PR #985 的 Tampermonkey 矩阵与相关检查在 PR Head 上成功；来源提示仍为 Chrome 自报，`storeProvenanceVerified=false`，真实业务与人工验收未完成。
 - PR #986 精确 Head `093064ccfc6a97fcf4df991e859fab42d24fa52c` 的生产构建 [47981846222](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222) 成功；候选 Artifact [16133775514](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222/artifacts/16133775514)，总大小 274,487,629 bytes。Setup SHA-256 `851e11826157025e385029ede67d7e06809ce50e5fd211edb116c19d5c82c630`；Portable SHA-256 `ae3477c7896b09c7f8cf800bdef564c8ef089501d764714b9c0acda30490e8fa`。工作流显式 `publish_release=false`，正式 Release 步骤跳过。
-- PR #985 正常 Squash 合并触发 Ruleset Rule Suite [5646132229](https://github.com/devin930906/userscript-auto-healer/rules/26307718) 失败：检查存在于 PR Head，但缺失于合并候选 SHA `4824f2329fc52c133126538591cceb49f9cf6c27`。main 仍为 `f667c36951a82716f3ffc857d1271c676df21ba0`，未合并、未绕过。
+- PR #985 正常 Squash 合并触发 Ruleset Rule Suite 5646132229 失败：检查存在于 PR Head，但缺失于合并候选 SHA `4824f2329fc52c133126538591cceb49f9cf6c27`。main 仍为 `f667c36951a82716f3ffc857d1271c676df21ba0`，未合并、未绕过。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录
