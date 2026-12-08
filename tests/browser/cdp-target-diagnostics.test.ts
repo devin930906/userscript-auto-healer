@@ -9,6 +9,7 @@ const moduleUnderTest = require('../../src/browser/cdp-target') as {
   classifyMainFrameResponse?: (raw:string,expected:string)=>string|null;
   classifyMainFramePendingPhase?: (phase:unknown)=>string;
   readCreatedTargetReceipt?: (raw:unknown)=>string|null|undefined;
+  classifyCreatedTargetFailure?: (raw:unknown)=>string;
   readClosedTargetReceipt?: (raw:unknown)=>boolean|undefined;
   isClosedTargetAbsentFromValidList?: (payload:unknown,targetId:unknown)=>boolean
 };
@@ -97,6 +98,21 @@ test('TASK-005/TEST-008/026: created-tab CDP replies are bounded and fail closed
     assert.equal(result,null,'invalid, oversized or non-string replies must fail closed');
     assert.equal(String(result).includes('PRIVATE'),false);
   }
+});
+
+test('TASK-005/TEST-008/026: target-creation failure labels expose no remote error text',()=>{
+  const classify=moduleUnderTest.classifyCreatedTargetFailure;
+  assert.equal(typeof classify,'function',
+    'failed target creation needs fixed content-blind diagnostic categories');
+  if(!classify)return;
+  const rejected=JSON.stringify({id:2,error:{code:-32000,message:'PRIVATE endpoint text'}});
+  const malformed=JSON.stringify({id:2,result:{targetId:'BAD'}});
+  const summary=[classify(rejected),classify(malformed),classify(Buffer.from('binary'))];
+  assert.deepEqual(summary,[
+    'TAB_CREATE_REMOTE_REJECTED','TAB_CREATE_INVALID_RESPONSE','TAB_CREATE_INVALID_RESPONSE'
+  ]);
+  assert.equal(JSON.stringify(summary).includes('PRIVATE'),false);
+  assert.ok(summary.every(stage=>/^TAB_CREATE_[A-Z_]+$/.test(stage)));
 });
 
 // ISSUE-480 / TASK-008 / TEST-013/026: a matching close-target CDP reply

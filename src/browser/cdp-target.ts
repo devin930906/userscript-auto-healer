@@ -15,6 +15,10 @@ export type OpenTargetResult =
       'INVALID_TARGET_URL'|'UNOWNED_LISTENER'|'CDP_COMMAND_FAILED'|'TARGET_NOT_CONFIRMED'|'CANCELLED'|'INVALID_OPTIONS'};
 /** Fixed, content-blind diagnostics for a verified, explicitly approved tab only. */
 export type TargetNavigationStage = 'TAB_CREATED'|'TAB_CREATION_FAILED'|
+  'TAB_CREATE_SOCKET_OPEN'|'TAB_CREATE_COMMAND_SENT'|
+  'TAB_CREATE_REMOTE_REJECTED'|'TAB_CREATE_INVALID_RESPONSE'|
+  'TAB_CREATE_TIMEOUT'|'TAB_CREATE_ABORTED'|'TAB_CREATE_SEND_FAILED'|
+  'TAB_CREATE_WEBSOCKET_ERROR'|'TAB_CREATE_WEBSOCKET_CLOSED'|
   'LIST_TRANSPORT_FAILED'|'LIST_INVALID'|'LIST_NOT_MATCHED'|
   'TARGET_ID_MISMATCH'|'MAIN_FRAME_PENDING'|'MAIN_FRAME_CONFIRMED'|
   'MAIN_FRAME_ABOUT_BLANK'|'MAIN_FRAME_MISSING_URL'|
@@ -167,44 +171,64 @@ export function readCreatedTargetReceipt(raw:unknown):string|null|undefined{
   }catch{return null;}
 }
 
+/** Keep failed Target.createTarget replies content-blind in diagnostic stages. */
+export function classifyCreatedTargetFailure(raw:unknown):
+  'TAB_CREATE_REMOTE_REJECTED'|'TAB_CREATE_INVALID_RESPONSE'{
+  if(typeof raw!=='string'||raw.length>16384)return 'TAB_CREATE_INVALID_RESPONSE';
+  try{
+    const parsed:unknown=JSON.parse(raw);
+    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))
+      return 'TAB_CREATE_INVALID_RESPONSE';
+    const data=parsed as {id?:unknown;error?:unknown};
+    return data.id===2&&Object.prototype.hasOwnProperty.call(data,'error')
+      ?'TAB_CREATE_REMOTE_REJECTED':'TAB_CREATE_INVALID_RESPONSE';
+  }catch{return 'TAB_CREATE_INVALID_RESPONSE';}
+}
+
 /** Do not send Target.createTarget after cancellation or a stopped session.
  * Closing the socket cannot undo a command already accepted by Chrome; any
  * cancelled in-flight result remains unverified and is never retained.
  */
 async function requestNewTab(
-  wsUrl:string,targetUrl:string,signal?:AbortSignal
+  wsUrl:string,targetUrl:string,signal?:AbortSignal,
+  onStage?:(stage:TargetNavigationStage)=>void
 ):Promise<string|null>{
   return new Promise(resolve=>{
     let ws:WebSocket|undefined,finished=false;
-    const onAbort=()=>finish(null);
-    const finish=(value:string|null)=>{
+    const onAbort=()=>finish(null,'TAB_CREATE_ABORTED');
+    const finish=(value:string|null,failure?:TargetNavigationStage)=>{
       if(finished)return;
       finished=true;clearTimeout(timer);
       signal?.removeEventListener('abort',onAbort);
+      if(failure){try{onStage?.(failure);}catch{/* diagnostic only */}}
       try{ws?.close();}catch{ /* socket already closed */ }
       resolve(value);
     };
-    const timer=setTimeout(()=>finish(null),5000);
+    const timer=setTimeout(()=>finish(null,'TAB_CREATE_TIMEOUT'),5000);
     signal?.addEventListener('abort',onAbort,{once:true});
-    if(signal?.aborted){finish(null);return;}
+    if(signal?.aborted){finish(null,'TAB_CREATE_ABORTED');return;}
     try{
       ws=new WebSocket(wsUrl);
       ws.addEventListener('open',()=>{
-        if(finished||signal?.aborted){finish(null);return;}
-        try{ws?.send(JSON.stringify({id:2,method:'Target.createTarget',
-          params:{url:targetUrl}}));}
-        catch{finish(null);}
+        if(finished||signal?.aborted){finish(null,'TAB_CREATE_ABORTED');return;}
+        try{
+          try{onStage?.('TAB_CREATE_SOCKET_OPEN');}catch{/* diagnostic only */}
+          ws?.send(JSON.stringify({id:2,method:'Target.createTarget',
+            params:{url:targetUrl}}));
+          try{onStage?.('TAB_CREATE_COMMAND_SENT');}catch{/* diagnostic only */}
+        }catch{finish(null,'TAB_CREATE_SEND_FAILED');}
       });
       ws.addEventListener('message',event=>{
-        if(finished||signal?.aborted){finish(null);return;}
+        if(finished||signal?.aborted){finish(null,'TAB_CREATE_ABORTED');return;}
         // Reject oversized, binary or malformed replies before JSON.parse.
         // Only a valid Target.createTarget receipt can mint the tab identity.
         const id=readCreatedTargetReceipt(event.data);
-        if(id!==undefined)finish(id);
+        if(id!==undefined)finish(id,id===null
+          ?classifyCreatedTargetFailure(event.data):undefined);
       });
-      ws.addEventListener('error',()=>finish(null));
-      ws.addEventListener('close',()=>finish(null));
-    }catch{finish(null);}
+      ws.addEventListener('error',()=>finish(null,'TAB_CREATE_WEBSOCKET_ERROR'));
+      ws.addEventListener('close',()=>finish(null,'TAB_CREATE_WEBSOCKET_CLOSED'));
+    }catch{finish(null,'TAB_CREATE_WEBSOCKET_ERROR');}
   });
 }
 
@@ -446,7 +470,7 @@ export async function openApprovedTarget(
   if(owns!=='OWNED')return {ok:false,code:'UNOWNED_LISTENER'};
   if(!isLiveApprovedChromeSession(session))
     return {ok:false,code:'UNVERIFIED_BROWSER'};
-  const created=await requestNewTab(session.browserWebsocket,targetUrl,signal);
+  const created=await requestNewTab(session.browserWebsocket,targetUrl,signal,stage);
   if(!created){
     if(signal?.aborted)return {ok:false,code:'CANCELLED'};
     stage('TAB_CREATION_FAILED');return {ok:false,code:'CDP_COMMAND_FAILED'};
