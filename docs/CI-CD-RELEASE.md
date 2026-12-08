@@ -3,7 +3,7 @@
 - 文档名称：CI/CD 与 Release 交付方案
 - 文档编号：DOC-14
 - 文档职责：记录仓库的实际 Actions、Windows EXE/ZIP 候选构建、本地检查入口和正式 Release 放行边界。
-- 当前版本：1.3
+- 当前版本：1.4
 - 状态：已确认
 - 最后更新日期：2026-12-08
 - 适用范围：当前主干中已存在的检查工作流、Windows 候选构建与后续正式 Stable 发布。
@@ -87,7 +87,7 @@ pwsh -NoProfile -File .\scripts\windows-package-candidate.ps1
 
 - PR #986 精确 Head `093064ccfc6a97fcf4df991e859fab42d24fa52c` 的生产构建 [47981846222](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222) 成功：注册回归、应用编译、生产双包、临时安装/启动/卸载 Smoke、校验与 Artifact 上传均通过。该运行使用 `publish_release=false`，正式 Release 步骤跳过。
 - PR #986 候选 Artifact [16133775514](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222/artifacts/16133775514)，总大小 274,487,629 bytes，Artifact SHA-256：`ae86a1ca61cd5f2016cd78f8c0d5581be964da04e6a6a60fc38257088907bb4a`。EXE SHA-256：`851e11826157025e385029ede67d7e06809ce50e5fd211edb116c19d5c82c630`；Portable ZIP SHA-256：`ae3477c7896b09c7f8cf800bdef564c8ef089501d764714b9c0acda30490e8fa`。该 Artifact 名称仍含 STABLE 字样，但没有创建正式 Release，必须按未公开候选理解。
-- PR #984 精确 Head `bee69dacf9591b491a2574e199a7f7659f900bb5` 的完整 Windows 候选运行 [47983756539](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983756539) 成功：1,349 通过、0 失败、3 条件跳过。候选 Artifact [16134091816](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983756539/artifacts/16134091816)，总大小 278,156,199 bytes，SHA-256：`cf2d2f8a900a63b21ac8717c5eaf7a286b134e8406864b58d899c0fae69cd1d8`，有效期至 2026-12-11。
+- PR #984 精确 Head `6b577783e336661d45ff9312bd2e95e4d84ce3c5` 的完整 Windows 候选运行 [47987007935](https://github.com/devin930906/userscript-auto-healer/actions/runs/47987007935) 成功：1,349 通过、0 失败、3 条件跳过。候选 Artifact [16135424236](https://github.com/devin930906/userscript-auto-healer/actions/runs/47987007935/artifacts/16135424236)，总大小 278,139,857 bytes，SHA-256：`73618b724afd724d130c87059e3c168d6859dfd1ad2d760f72a05081b1829d39`，有效期至 2026-12-11。
 - 上述两个 Artifact 均来自 PR 分支和临时工作流，不是冻结 Stable 候选或 GitHub Release；不得计入最终 Stable 完成度。
 
 ### 支持平台
@@ -127,3 +127,4 @@ pwsh -NoProfile -File .\scripts\windows-package-candidate.ps1
 
 - 2026-11-30：新建 DOC-14，建立 Actions、候选/生产包边界及云端、本地各自的验证交接规则。
 - 2026-12-08：登记 PR #984/#986 的真实云端候选证据、正式 Release 未执行状态、Squash 合并 Required Status Check 阻断，以及架构文件名和候选 Artifact 命名缺口。
+- 2026-12-08：将 PR #984 最新 Head `6b577783e336661d45ff9312bd2e95e4d84ce3c5` 的候选运行与 Artifact 收据更新至 run 47987007935。
