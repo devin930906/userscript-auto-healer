@@ -102,7 +102,7 @@ import { validateBrowserConfig } from '../../src/security/browser-config';
 import { DESKTOP_WEB_PREFERENCES, SHELL_STATUS, trustedMainFrame } from '../../src/security/desktop-policy';
 import { launchApprovedIsolatedChrome, isLiveApprovedChromeSession, type ManagedLaunchResult } from '../../src/browser/owned-chrome';
 import { connectApprovedExistingChrome, isLiveApprovedExistingChromeSession, type ExistingChromeResult } from '../../src/browser/existing-chrome';
-import { prepareApprovedIsolatedProfile } from '../../src/browser/chrome-launcher';
+import { createIsolatedProfilePath, prepareApprovedIsolatedProfile } from '../../src/browser/chrome-launcher';
 import { inspectTampermonkeyTargetHints } from '../../src/manager/tampermonkey-adapter';
 import {inspectApprovedTampermonkeyInstallation} from '../../src/manager/tampermonkey-installation';
 import { startApprovedTampermonkeyDiagnostic, isCurrentManualDiagnosticSession, type ManualTampermonkeyDiagnosticSession } from '../../src/manager/tampermonkey-diagnostic';
@@ -595,7 +595,7 @@ function registerSafeIpc(): void {
       if(win!==mainWindow||win.isDestroyed())
         return {ok:false,code:'NO_WINDOW'};
       saveRememberedPath('createProfileParent',picked.filePaths[0]);
-      const candidate=win32.join(picked.filePaths[0],'uah-profile-'+randomUUID());
+      const candidate=createIsolatedProfilePath(picked.filePaths[0]);
       const config=validateBrowserConfig({
         executablePath:selectedChrome,userDataDir:candidate,
         remoteDebuggingPort:9896,bindAddress:'127.0.0.1'
@@ -746,7 +746,7 @@ function registerSafeIpc(): void {
         type:'question',buttons:['允许只读探测','取消'],defaultId:1,cancelId:1,
         noLink:true,message:'检查 Chrome 中的 Tampermonkey 安装状态与运行目标？',
         detail:owned
-          ?'只读取本程序启动的独立 Chrome 的 chrome://extensions 管理页面，核对固定官方扩展 ID、名称、版本、启用状态及 Allow User Scripts 开关；会临时打开并关闭一个后台管理页。'+
+          ?'只读取本程序启动的独立 Chrome 的 chrome://extensions 管理页面，核对固定官方扩展 ID、名称、版本、Chrome 报告的安装来源、启用状态及 Allow User Scripts 开关；会临时打开并关闭一个后台管理页。'+
             '\\n不会自动安装、启用或修改权限，不会读取或修改用户脚本；扩展来源、脚本安装、注入、GM API 与业务恢复仍未验证。'
           :'只读取已连接 Chrome 的 CDP 活动目标信息，不访问 Profile 或扩展管理页面。'+
             '\\n不会读取或修改任何已安装脚本，也不证明扩展真实性、GM API 或业务恢复。'
