@@ -3,7 +3,7 @@
 - 文档名称：开发进度
 - 文档编号：DOC-16
 - 文档职责：汇总当前阶段、完成度、证据、受阻任务和续接顺序。
-- 当前版本：1.3
+- 当前版本：1.4
 - 状态：已确认
 - 最后更新日期：2026-12-08
 - 适用范围：工程准备、21 项 Stable 产品必要任务及独立工程治理阻断 GOV-001。
@@ -79,7 +79,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 | 内部任务编号 | GitHub Issue 编号 | 任务名称 | 状态 | 关联 PR | 提交 SHA | 验收状态 | 最后更新时间 | 证据位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 受阻 | [#984](https://github.com/devin930906/userscript-auto-healer/pull/984)（Draft） | `bee69dacf9591b491a2574e199a7f7659f900bb5` | 云端完整候选 1,349 通过、0 失败、3 跳过；原始间歇性故障仍未复现，诊断 PR 不构成根因修复 | 2026-12-08 | [候选回归](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983756539) |
+| TASK-005 | [#510](https://github.com/devin930906/userscript-auto-healer/issues/510) | Chrome/CDP 启动故障诊断 | 受阻 | [#984](https://github.com/devin930906/userscript-auto-healer/pull/984)（Draft） | `6b577783e336661d45ff9312bd2e95e4d84ce3c5` | 云端完整候选 1,349 通过、0 失败、3 跳过；原始间歇性故障仍未复现，诊断 PR 不构成根因修复 | 2026-12-08 | [候选回归](https://github.com/devin930906/userscript-auto-healer/actions/runs/47987007935) |
 | TASK-008 | [#980](https://github.com/devin930906/userscript-auto-healer/issues/980) | 故障分类与日志 | 受阻 | 见任务明细 | 尚无最终验收 SHA | 产品故障分类与集成仍未完成；前次 Windows 失败实际为 TEST-010/012/026，最新完整候选运行通过；TEST-013 未被该次失败触发 | 2026-12-08 | [任务明细](DEVELOPMENT-PLAN.md) |
 | TASK-009 | [#487](https://github.com/devin930906/userscript-auto-healer/issues/487) | 诊断至保守候选 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需 TASK-008 的产品诊断证据 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
 | TASK-010 | [#488](https://github.com/devin930906/userscript-auto-healer/issues/488) | 自动验收门控 | 受阻 | 见 Issue | 尚无最终验收 SHA | 需真实管理器及受控候选 | 2026-11-30 | [任务登记](ISSUES-REGISTRY.md) |
@@ -97,7 +97,7 @@ Userscript Auto Healer。目标仓库为 `devin930906/userscript-auto-healer`。
 
 ### 当前分支及未合并 PR
 
-默认分支 `main` 当前 SHA 为 `f667c36951a82716f3ffc857d1271c676df21ba0`，本轮没有任何产品 PR 合并。当前未合并产品 PR：[#984](https://github.com/devin930906/userscript-auto-healer/pull/984)（TASK-005，Draft，Head `bee69dacf9591b491a2574e199a7f7659f900bb5`）、[#985](https://github.com/devin930906/userscript-auto-healer/pull/985)（TASK-007，Ready for review，Head `2444a0a63374721f31e23dce68c103b24286ae66`）、[#986](https://github.com/devin930906/userscript-auto-healer/pull/986)（TASK-019，Ready for review，Head `093064ccfc6a97fcf4df991e859fab42d24fa52c`）。PR #985 的正常 Squash 合并被 Ruleset 拒绝，原因及恢复条件登记在 GOV-001 / Issue #987。 另有 [#988](https://github.com/devin930906/userscript-auto-healer/pull/988) 为 GOV-001 的 docs-only 进度与追溯同步 PR，不包含产品代码。
+默认分支 `main` 当前 SHA 为 `f667c36951a82716f3ffc857d1271c676df21ba0`，本轮没有任何产品 PR 合并。当前未合并产品 PR：[#984](https://github.com/devin930906/userscript-auto-healer/pull/984)（TASK-005，Draft，Head `6b577783e336661d45ff9312bd2e95e4d84ce3c5`）、[#985](https://github.com/devin930906/userscript-auto-healer/pull/985)（TASK-007，Ready for review，Head `2444a0a63374721f31e23dce68c103b24286ae66`）、[#986](https://github.com/devin930906/userscript-auto-healer/pull/986)（TASK-019，Ready for review，Head `093064ccfc6a97fcf4df991e859fab42d24fa52c`）。PR #985 的正常 Squash 合并被 Ruleset 拒绝，原因及恢复条件登记在 GOV-001 / Issue #987。 另有 [#988](https://github.com/devin930906/userscript-auto-healer/pull/988) 为 GOV-001 的 docs-only 进度与追溯同步 PR，不包含产品代码。
 
 ### 已知风险与待决策事项
 
@@ -109,11 +109,12 @@ TASK-005 原始 Chrome/CDP 间歇性故障仍未在云端复现；PR #984 仅增
 
 ### 最近验证与完成证据
 
-- PR #984 当前 Head `bee69dacf9591b491a2574e199a7f7659f900bb5` 的完整 Windows 候选运行 [47983756539](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983756539) 成功：1,349 通过、0 失败、3 条件跳过；复验通过 TEST-010/012/026。候选 Artifact [16134091816](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983756539/artifacts/16134091816)，总大小 278,156,199 bytes，SHA-256 `cf2d2f8a900a63b21ac8717c5eaf7a286b134e8406864b58d899c0fae69cd1d8`，有效期至 2026-12-11。前次失败运行 [46871378212](https://github.com/devin930906/userscript-auto-healer/actions/runs/46871378212) 的原始日志指向 TEST-010/012/026，最新运行未复现；不误记为 TEST-013。
+- PR #984 当前 Head `6b577783e336661d45ff9312bd2e95e4d84ce3c5` 的完整 Windows 候选运行 [47987007935](https://github.com/devin930906/userscript-auto-healer/actions/runs/47987007935) 成功：1,349 通过、0 失败、3 条件跳过；复验通过 TEST-010/012/026。候选 Artifact [16135424236](https://github.com/devin930906/userscript-auto-healer/actions/runs/47987007935/artifacts/16135424236)，总大小 278,139,857 bytes，SHA-256 `73618b724afd724d130c87059e3c168d6859dfd1ad2d760f72a05081b1829d39`，有效期至 2026-12-11。前次失败运行 [46871378212](https://github.com/devin930906/userscript-auto-healer/actions/runs/46871378212) 的原始日志指向 TEST-010/012/026，最新运行未复现；不误记为 TEST-013。
 - 两轮 Chrome 启动诊断 [47982145791](https://github.com/devin930906/userscript-auto-healer/actions/runs/47982145791)、[47983898744](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983898744) 均成功，但原始用户环境故障仍未复现。
 - PR #985 的 Tampermonkey 矩阵与相关检查在 PR Head 上成功；来源提示仍为 Chrome 自报，`storeProvenanceVerified=false`，真实业务与人工验收未完成。
+- PR #984 当前 Head `6b577783e336661d45ff9312bd2e95e4d84ce3c5` 的完整 Windows 候选运行 [47987007935](https://github.com/devin930906/userscript-auto-healer/actions/runs/47987007935) 成功：1,349 通过、0 失败、3 条件跳过；候选 Artifact [16135424236](https://github.com/devin930906/userscript-auto-healer/actions/runs/47987007935/artifacts/16135424236)，总大小 278,139,857 bytes，SHA-256 `73618b724afd724d130c87059e3c168d6859dfd1ad2d760f72a05081b1829d39`，有效期至 2026-12-11。此结果只覆盖 PR 候选和 Windows 自动化，不复现 TASK-005 原始用户环境故障，也不计入冻结 Stable 验收。
 - PR #986 精确 Head `093064ccfc6a97fcf4df991e859fab42d24fa52c` 的生产构建 [47981846222](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222) 成功；候选 Artifact [16133775514](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222/artifacts/16133775514)，总大小 274,487,629 bytes。Setup SHA-256 `851e11826157025e385029ede67d7e06809ce50e5fd211edb116c19d5c82c630`；Portable SHA-256 `ae3477c7896b09c7f8cf800bdef564c8ef089501d764714b9c0acda30490e8fa`。工作流显式 `publish_release=false`，正式 Release 步骤跳过。
-- PR #985 正常 Squash 合并触发 Ruleset Rule Suite 5646132229 失败：检查存在于 PR Head，但缺失于合并候选 SHA `4824f2329fc52c133126538591cceb49f9cf6c27`。其后 PR #985/#986/#988 的治理工作流运行 47984400945、47982485717、47985177958、47982497217、47986753549 均以 startup_failure 结束且无 job 记录；具体原因无法确认。main 仍为 `f667c36951a82716f3ffc857d1271c676df21ba0`，未合并、未绕过。
+- PR #985 正常 Squash 合并触发 Ruleset Rule Suite 5646132229 失败：检查存在于 PR Head，但缺失于合并候选 SHA `4824f2329fc52c133126538591cceb49f9cf6c27`。其后 PR #984/#985/#986/#988 的治理工作流运行 47987005363、47984400945、47982485717、47985177958、47984485698、47982497217、47986753549、47987171854 均以 startup_failure 结束且无 job 记录；具体原因无法确认。PR #988 的前一 Head `8924b356b2d55cbe689b695a789e0a6e853fbe0d` 的 Documentation Integrity 运行 47987178235 通过，但本次更新后的新提交仍须重新验证。main 仍为 `f667c36951a82716f3ffc857d1271c676df21ba0`，未合并、未绕过。
 - 正式任务的证据与适用范围见 [Issues 登记](ISSUES-REGISTRY.md)、[测试质量计划](TEST-QUALITY-PLAN.md) 及对应实际 PR 和 Actions。
 
 ### 完整进度变更记录
@@ -121,7 +122,7 @@ TASK-005 原始 Chrome/CDP 间歇性故障仍未在云端复现；PR #984 仅增
 | 日期 | 事件 | 基线及影响 |
 | --- | --- | --- |
 | 2026-11-30 | 核对工程基线与进度 | 21 项必要任务中有 5 项满足各自工程交付范围；按正式证据保留进度与待验证状态。 |
-| 2026-12-08 | 云端续接、PR 核查与生产候选验证 | 产品完成度仍为 5/21；PR #984/#985/#986 未合并；新增 GOV-001 / #987 跟踪 Required Status Check 合并候选上下文阻断；PR 分支候选和生产 Smoke 不计入冻结 Stable 的自动化/人工/门禁完成度。 |
+| 2026-12-08 | 云端续接、PR 核查与生产候选验证 | 产品完成度仍为 5/21；PR #984/#985/#986 未合并；PR #984 Head 更新至 6b577，最新候选运行 47987007935 为 1,349 通过、0 失败、3 跳过；PR #988 的文档检查在更新前 Head 通过。GOV-001 / #987 仍阻断 Required Status Check 合并候选上下文；候选与生产 Smoke 不计入冻结 Stable 的自动化/人工/门禁完成度。 |
 
 ## 未决事项
 
@@ -129,4 +130,4 @@ TASK-005 原始 Chrome/CDP 间歇性故障仍未在云端复现；PR #984 仅增
 
 ## 变更记录
 
-2026-12-08 更新云端 PR、候选构建、失败复验、治理阻断及 21 项 Stable 产品任务计数；保留原有 18 个固定分区。
+2026-12-08 更新云端 PR、候选构建、失败复验、治理阻断及 21 项 Stable 产品任务计数；保留原有 18 个固定分区。2026-12-08 续更：将 TASK-005 的当前 PR Head、候选运行与 Artifact 证据同步至最新真实 SHA，并记录 PR #988 文档检查与治理工作流状态。
