@@ -170,7 +170,7 @@ test('TASK-019: release install smoke refuses existing registrations and uninsta
 
 test('TASK-019/GATE-008/011: production packaging rejects non-x64 runners and exports the verified architecture', () => {
   const content = readFileSync(SCRIPT_PATH, 'utf8');
-  assert.match(content, /\$architecture\s*=\s*\(&\s*node\s+-p\s+'process\\.arch'\)\.Trim\(\)/);
+  assert.match(content, /\$architecture\s*=\s*\(&\s*node\s+-p\s+'process\.arch'\)\.Trim\(\)/);
   assert.match(content, /\$architecture\s*-ne\s*'x64'/);
   assert.match(content, /release_architecture=\$architecture/);
 });
