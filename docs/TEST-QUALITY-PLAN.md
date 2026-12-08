@@ -3,9 +3,9 @@
 - 文档名称：测试质量计划
 - 文档编号：DOC-10
 - 文档职责：规定测试层级、环境、证据等级、回归范围及 Stable 质量判定
-- 当前版本：1.1
+- 当前版本：1.2
 - 状态：已确认
-- 最后更新日期：2026-11-30
+- 最后更新日期：2026-12-08
 - 适用范围：全部 REQ/NFR、TASK、CI、候选包和正式 Stable 验收
 - 权威资料来源：[需求追溯矩阵](REQUIREMENTS-TRACEABILITY.md)、[发布门槛](STABLE-ACCEPTANCE.md) 和 [任务运行记录](DEVELOPMENT-PROGRESS.md)
 - 关联文档：[需求规格](REQUIREMENTS-SPECIFICATION.md)、[安全风险](SECURITY-RISK.md)、[开发计划](DEVELOPMENT-PLAN.md)、[人工验收](FINAL-MANUAL-ACCEPTANCE.md)、[Stable 验收](STABLE-ACCEPTANCE.md)
@@ -690,15 +690,26 @@ GitHub Actions run [45982880215](https://github.com/devin930906/userscript-auto-
 - **TEST-017、TEST-018、TEST-023** 对照扩展缺失、脚本已安装和清单部分缺失三类场景。核实用户发起的一键入口、待安装清单、原生确认及安装后真实管理器的身份与版本。拒绝、取消或权限缺失时逐项报告，业务状态仍按实际注入、GM 与断言证据确认。
 - **TEST-022** 走完整普通一次启动流程，包含一个可继续项与一个缺少授权或断言的受阻项。核对已获授权的项按批推进、受阻项保留原件，以及取消、恢复、失败隔离与逐项结果。
 
+### 2026-12-08 云端候选运行证据（不计入最终 Stable 完成度）
+
+- PR #984 当前 Head `bee69dacf9591b491a2574e199a7f7659f900bb5` 的完整 Windows 候选运行 [47983756539](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983756539) 成功：1,349 通过、0 失败、3 条件性跳过。原始日志确认 TEST-010/012/026 的未验证初始导航关闭测试在本轮通过。
+- 前次 Windows 候选运行 [46871378212](https://github.com/devin930906/userscript-auto-healer/actions/runs/46871378212) 的原始日志显示同一 TEST-010/012/026 场景失败，包含 `TARGET_NOT_CONFIRMED` 与 `CDP_FIXTURE_PAGE_SERVED=NO`。该次失败保留为历史证据；最新运行未复现。该失败不是 TEST-013，不得错误归类。
+- 两轮 Chrome 启动诊断 [47982145791](https://github.com/devin930906/userscript-auto-healer/actions/runs/47982145791)、[47983898744](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983898744) 成功，但没有复现 TASK-005 原始用户环境故障，也不构成根因修复。
+- PR #985 的 Tampermonkey 矩阵 [46866876768](https://github.com/devin930906/userscript-auto-healer/actions/runs/46866876768) 在对应 PR Head 上通过；Chrome 报告的来源类别仍不是商店真实性证明，TEST-017/018 的真实 Profile、GM、业务正反例及 MANUAL-001/002 未完成。
+- PR #986 的精确 Head `093064ccfc6a97fcf4df991e859fab42d24fa52c` 生产构建 [47981846222](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222) 成功，生成 EXE、Portable ZIP 和 SHA256SUMS 并通过临时 Runner 安装/启动/卸载 Smoke。Artifact [16133775514](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222/artifacts/16133775514) 总大小 274,487,629 bytes。EXE SHA-256：`851e11826157025e385029ede67d7e06809ce50e5fd211edb116c19d5c82c630`；Portable ZIP SHA-256：`ae3477c7896b09c7f8cf800bdef564c8ef089501d764714b9c0acda30490e8fa`。工作流使用 `publish_release=false`，没有创建正式 Release。
+- 上述证据均绑定 PR 分支提交或临时候选，不是冻结 Stable 候选；TEST-001..028 的最终 Stable 自动化完成度仍按正式冻结候选口径计算，当前不得据此提高为已完成。
+
 ## 未决事项
 
 - 每个 TASK/Issue/当前 PR 的实际 TEST 状态须按精确 SHA 实时更新。
 - Chrome/Tampermonkey 完整支持矩阵、真实脚本场景和用户最终验收待补充。
 - NFR-007 的可复现样本与性能阈值待基准测量。
 - 仓库当前自动测试命令和 Required Checks 在每次任务开工前核验。
+- GOV-001 / Issue #987：Ruleset 必需检查存在于 PR Head，但缺失于 Squash 合并候选；在治理修复前不得将 PR 合并或把相关测试记录计入最终 Stable。
 
 ## 变更记录
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
 | 2026-11-30 | 1.1 | 建立 TEST-001..028 逐项字段、运行状态、证据要求和 Tampermonkey 覆盖范围 |
+| 2026-12-08 | 1.2 | 补充 PR 分支云端候选、TEST-010/012/026 失败复验、Chrome 诊断与 Windows 双产物生产 Smoke 证据；明确这些结果不等于冻结 Stable 完成 |
