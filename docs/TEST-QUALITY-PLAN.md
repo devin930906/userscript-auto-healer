@@ -3,7 +3,7 @@
 - 文档名称：测试质量计划
 - 文档编号：DOC-10
 - 文档职责：规定测试层级、环境、证据等级、回归范围及 Stable 质量判定
-- 当前版本：1.2
+- 当前版本：1.3
 - 状态：已确认
 - 最后更新日期：2026-12-08
 - 适用范围：全部 REQ/NFR、TASK、CI、候选包和正式 Stable 验收
@@ -692,7 +692,7 @@ GitHub Actions run [45982880215](https://github.com/devin930906/userscript-auto-
 
 ### 2026-12-08 云端候选运行证据（不计入最终 Stable 完成度）
 
-- PR #984 当前 Head `bee69dacf9591b491a2574e199a7f7659f900bb5` 的完整 Windows 候选运行 [47983756539](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983756539) 成功：1,349 通过、0 失败、3 条件性跳过。原始日志确认 TEST-010/012/026 的未验证初始导航关闭测试在本轮通过。
+- PR #984 当前 Head `6b577783e336661d45ff9312bd2e95e4d84ce3c5` 的完整 Windows 候选运行 [47987007935](https://github.com/devin930906/userscript-auto-healer/actions/runs/47987007935) 成功：1,349 通过、0 失败、3 条件性跳过。原始日志确认 TEST-010/012/026 的未验证初始导航关闭测试在本轮通过。
 - 前次 Windows 候选运行 [46871378212](https://github.com/devin930906/userscript-auto-healer/actions/runs/46871378212) 的原始日志显示同一 TEST-010/012/026 场景失败，包含 `TARGET_NOT_CONFIRMED` 与 `CDP_FIXTURE_PAGE_SERVED=NO`。该次失败保留为历史证据；最新运行未复现。该失败不是 TEST-013，不得错误归类。
 - 两轮 Chrome 启动诊断 [47982145791](https://github.com/devin930906/userscript-auto-healer/actions/runs/47982145791)、[47983898744](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983898744) 成功，但没有复现 TASK-005 原始用户环境故障，也不构成根因修复。
 - PR #985 的 Tampermonkey 矩阵 [46866876768](https://github.com/devin930906/userscript-auto-healer/actions/runs/46866876768) 在对应 PR Head 上通过；Chrome 报告的来源类别仍不是商店真实性证明，TEST-017/018 的真实 Profile、GM、业务正反例及 MANUAL-001/002 未完成。
@@ -713,3 +713,4 @@ GitHub Actions run [45982880215](https://github.com/devin930906/userscript-auto-
 |---|---|---|
 | 2026-11-30 | 1.1 | 建立 TEST-001..028 逐项字段、运行状态、证据要求和 Tampermonkey 覆盖范围 |
 | 2026-12-08 | 1.2 | 补充 PR 分支云端候选、TEST-010/012/026 失败复验、Chrome 诊断与 Windows 双产物生产 Smoke 证据；明确这些结果不等于冻结 Stable 完成 |
+| 2026-12-08 | 1.3 | 将 TASK-005 最新候选证据更新至 PR Head 6b577 与 run 47987007935；保留原始间歇故障未复现及候选不计入 Stable 的边界 |
