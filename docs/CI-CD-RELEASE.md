@@ -3,9 +3,9 @@
 - 文档名称：CI/CD 与 Release 交付方案
 - 文档编号：DOC-14
 - 文档职责：记录仓库的实际 Actions、Windows EXE/ZIP 候选构建、本地检查入口和正式 Release 放行边界。
-- 当前版本：1.2
+- 当前版本：1.3
 - 状态：已确认
-- 最后更新日期：2026-11-30
+- 最后更新日期：2026-12-08
 - 适用范围：当前主干中已存在的检查工作流、Windows 候选构建与后续正式 Stable 发布。
 - 权威资料来源：[仓库工作流](../.github/workflows/)、[候选打包脚本](../scripts/windows-package-candidate.ps1)、[生产打包脚本](../scripts/windows-package-production.ps1)、[测试质量计划](TEST-QUALITY-PLAN.md)、[Stable 验收](STABLE-ACCEPTANCE.md)。
 - 关联文档：[工程治理](ENGINEERING-GOVERNANCE.md)、[需求追踪矩阵](REQUIREMENTS-TRACEABILITY.md)、[最终人工验收](FINAL-MANUAL-ACCEPTANCE.md)、[进度记录](DEVELOPMENT-PROGRESS.md)、[交接](PREPARATION-HANDOVER.md)。
@@ -26,7 +26,7 @@
 | [Application Skeleton Checks](../.github/workflows/app-check.yml) | Windows 2025、Node.js 22。锁定依赖安装、类型检查、npm 测试、Electron sandbox/preload/IPC 检查。部分 Chrome/AST 诊断由手动输入选择运行。 | skipped/cancelled 的诊断不是通过。结果仅对日志中的 SHA、job 和覆盖用例有效。 |
 | [Windows Candidate EXE and ZIP (NOT STABLE)](../.github/workflows/windows-candidate-packages.yml) | Windows 2025。运行依赖安装、类型检查、便携重定位及校验负例、npm 测试，再运行候选打包脚本并上传 Actions Artifact。 | Artifact 是有时效的开发候选，不是 Release，也不代表真实 Tampermonkey 用户业务或 Stable 验收。 |
 | [Stable Release Windows Packages](../.github/workflows/release.yml) | Windows 2025、Node.js 22、生产构建与校验。由版本标签 push 或手动 workflow_dispatch 进入，创建/更新正式 Release 受工作流条件和发布授权约束。 | 工作流触发器不等于用户发布授权。发布前必须满足 Stable 门禁及本轮权限要求。 |
-| [Issue coordination / stale round fence](../.github/workflows/governance-issue-merge-fence.yml) | 现行 main 规则集要求的 PR 检查上下文，按 workflow 对 PR 基准和集成范围执行检查。 | 单项 required check 通过只满足该规则，不替代需求、完整回归或 Stable GATE。 |
+| [Issue coordination / stale round fence](../.github/workflows/governance-issue-merge-fence.yml) | 现行 main Ruleset 要求的 PR 检查；工作流使用 pull_request_target，当前检查运行绑定 PR Head。 | PR #985 的 PR Head 检查成功，但正常 Squash 合并候选仍被 Ruleset 判定缺少同名 Required Status Check；治理阻断登记为 GOV-001 / Issue #987。不得通过伪造状态、强制合并或降低规则解决。 |
 
 ### 本地固定检查入口
 
@@ -83,6 +83,13 @@ pwsh -NoProfile -File .\scripts\windows-package-candidate.ps1
 | 产物 | 文件名、大小、SHA-256、Artifact/Release URL、有效期及候选/正式状态。 |
 | 限制 | 合成数据、隔离 Profile、未覆盖用户环境及待人工项目。 |
 
+### 2026-12-08 实际云端候选证据（非正式 Release）
+
+- PR #986 精确 Head `093064ccfc6a97fcf4df991e859fab42d24fa52c` 的生产构建 [47981846222](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222) 成功：注册回归、应用编译、生产双包、临时安装/启动/卸载 Smoke、校验与 Artifact 上传均通过。该运行使用 `publish_release=false`，正式 Release 步骤跳过。
+- PR #986 候选 Artifact [16133775514](https://github.com/devin930906/userscript-auto-healer/actions/runs/47981846222/artifacts/16133775514)，总大小 274,487,629 bytes，Artifact SHA-256：`ae86a1ca61cd5f2016cd78f8c0d5581be964da04e6a6a60fc38257088907bb4a`。EXE SHA-256：`851e11826157025e385029ede67d7e06809ce50e5fd211edb116c19d5c82c630`；Portable ZIP SHA-256：`ae3477c7896b09c7f8cf800bdef564c8ef089501d764714b9c0acda30490e8fa`。该 Artifact 名称仍含 STABLE 字样，但没有创建正式 Release，必须按未公开候选理解。
+- PR #984 精确 Head `bee69dacf9591b491a2574e199a7f7659f900bb5` 的完整 Windows 候选运行 [47983756539](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983756539) 成功：1,349 通过、0 失败、3 条件跳过。候选 Artifact [16134091816](https://github.com/devin930906/userscript-auto-healer/actions/runs/47983756539/artifacts/16134091816)，总大小 278,156,199 bytes，SHA-256：`cf2d2f8a900a63b21ac8717c5eaf7a286b134e8406864b58d899c0fae69cd1d8`，有效期至 2026-12-11。
+- 上述两个 Artifact 均来自 PR 分支和临时工作流，不是冻结 Stable 候选或 GitHub Release；不得计入最终 Stable 完成度。
+
 ### 支持平台
 
 目标 Windows x64（起始支持建议，不表示用户确认最低 Windows/Chrome 版本）；应用运行依赖外部所选 Chrome 和授权的真实油猴管理器，Chrome 多便携版兼容范围由 POC-01/02 建立矩阵，不能保证任意 Chrome。
@@ -106,14 +113,17 @@ pwsh -NoProfile -File .\scripts\windows-package-candidate.ps1
 
 ### 发布产物
 
-预期 Userscript-Auto-Healer-vX.Y.Z-Setup.exe、Userscript-Auto-Healer-vX.Y.Z-Portable.zip、SHA256SUMS.txt、发行说明；具体文件名非实际产物。构建须记录版本、commitSHA、runner image、lockfile SHA、tool version、dependency/license audit，上传 GitHub Releases 的是 .exe/.zip 产品文件本体；下载后校验 SHA-256 与大小。签名证书未提供、成本/授权待核查，正式签名策略必须确定或明确披露未签名风险（不宣称已签）。
+预期 Userscript-Auto-Healer-vX.Y.Z-<ARCH>-Setup.exe、Userscript-Auto-Healer-vX.Y.Z-<ARCH>-Portable.zip、SHA256SUMS.txt、发行说明；文件名必须包含实际系统架构。构建须记录版本、commitSHA、runner image、lockfile SHA、tool version、dependency/license audit，上传 GitHub Releases 的是 .exe/.zip 产品文件本体；下载后校验 SHA-256 与大小。签名证书未提供、成本/授权待核查，正式签名策略必须确定或明确披露未签名风险（不宣称已签）。当前生产候选文件名尚未包含架构，且未发布 Artifact 名称包含 STABLE 字样；正式 Stable 前必须修正命名规则，未发布候选必须明确使用 CANDIDATE 标识，STABLE 只用于真实正式 Release。
 
 ## 未决事项
 
 - Windows、Chrome、Tampermonkey 和 GM API 最终支持矩阵须通过真实环境验收确认。
 - 正式签名证书、签名策略及应用许可证按发行时可核实资料确认。
 - 每个新提交的文档及代码需其自身 PR 检查。本文件中的 workflow 配置不是运行成功证据。
+- GOV-001 / Issue #987：PR Head 的 fence 检查未出现在 Squash 合并候选 SHA 上，正常合并被 Ruleset 阻断；需经授权修复可信检查与合并队列的衔接。
+- 正式产物命名必须包含架构；未发布 Artifact 不得以 STABLE 命名。
 
 ## 变更记录
 
 - 2026-11-30：新建 DOC-14，建立 Actions、候选/生产包边界及云端、本地各自的验证交接规则。
+- 2026-12-08：登记 PR #984/#986 的真实云端候选证据、正式 Release 未执行状态、Squash 合并 Required Status Check 阻断，以及架构文件名和候选 Artifact 命名缺口。
