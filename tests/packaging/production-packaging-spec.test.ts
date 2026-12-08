@@ -22,11 +22,11 @@ test('TASK-021/GATE-008/011: production packaging script exists and is readable'
 test('TASK-021/GATE-008/011: production packaging script specifies production naming and installer template', () => {
   const content = readFileSync(SCRIPT_PATH, 'utf8');
 
-  // Prefix must be production style: Userscript-Auto-Healer-v$version (no CANDIDATE suffix)
+  // Prefix must carry the verified Windows architecture and must not use a candidate suffix.
   assert.match(
     content,
-    /\$prefix\s*=\s*"Userscript-Auto-Healer-v\$version"/,
-    'Production deliverables prefix must be Userscript-Auto-Healer-v$version'
+    /\$prefix\s*=\s*"Userscript-Auto-Healer-v\$version-\$architecture"/,
+    'Production deliverables prefix must include the verified architecture'
   );
 
   // Must reference packaging/windows/installer.iss
@@ -148,4 +148,45 @@ test('TASK-021/GATE-001..011: production release pipeline strictly enforces all 
 test('TASK-021/GATE-011: existing release attachments must never be overwritten', () => {
   const content = readFileSync(WORKFLOW_PATH, 'utf8');
   assert.doesNotMatch(content, /--clobber\b/, 'Official release assets must not be overwritten');
+});
+
+
+test('TASK-019/020: release smoke uses only a verified run-owned Electron profile', () => {
+  const content = readFileSync(SCRIPT_PATH, 'utf8');
+  assert.match(content, /\$userDataRoot\s*=\s*Join-Path \$temp 'smoke-user-data'/);
+  assert.match(content, /--user-data-dir=/);
+  assert.match(content, /--disk-cache-dir=/);
+  assert.match(content, /Assert-IsolatedDataRoot \$r \$profile/);
+  assert.doesNotMatch(content, /\$env:APPDATA/i);
+});
+
+test('TASK-019: release install smoke refuses existing registrations and uninstalls in finally', () => {
+  const content = readFileSync(SCRIPT_PATH, 'utf8');
+  assert.match(content, /\$installRegistryPaths\s*=\s*@\(/);
+  assert.match(content, /foreach \(\$path in \(\$installRegistryPaths[^]*?throw '已存在/);
+  assert.match(content, /Start-Process -FilePath \$exe[^]*?\} finally \{[^]*?Start-Process -FilePath \$uninstall/);
+});
+
+
+test('TASK-019/GATE-008/011: production packaging rejects non-x64 runners and exports the verified architecture', () => {
+  const content = readFileSync(SCRIPT_PATH, 'utf8');
+  assert.match(content, /\$architecture\s*=\s*\(&\s*node\s+-p\s+'process\.arch'\)\.Trim\(\)/);
+  assert.match(content, /\$architecture\s*-ne\s*'x64'/);
+  assert.match(content, /release_architecture=\$architecture/);
+});
+
+test('TASK-019/GATE-008: production installer is explicitly restricted to Windows x64', () => {
+  const content = readFileSync(ISS_PATH, 'utf8');
+  assert.match(content, /^ArchitecturesAllowed=x64$/m);
+  assert.match(content, /^ArchitecturesInstallIn64BitMode=x64$/m);
+  assert.match(content, /OutputBaseFilename\s+"Userscript-Auto-Healer-v"\s*\+\s*MyAppVersion\s*\+\s*"-x64-Setup"/);
+});
+
+test('TASK-019/GATE-011: workflow build artifact is architecture-labelled and never masquerades as Stable', () => {
+  const content = readFileSync(WORKFLOW_PATH, 'utf8');
+  assert.match(
+    content,
+    /name:\s*userscript-auto-healer-windows-\$\{\{\s*steps\.package\.outputs\.release_architecture\s*\}\}-v\$\{\{\s*steps\.package\.outputs\.release_version\s*\}\}-build/
+  );
+  assert.doesNotMatch(content, /userscript-auto-healer-windows-v\$\{\{\s*steps\.package\.outputs\.release_version\s*\}\}-STABLE/);
 });

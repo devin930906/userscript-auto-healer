@@ -16,7 +16,7 @@
 #   5. 目录重定位与 NTFS ACL 只读目录测试：验证 ZIP 解压后在含 Unicode 与空格的目录启动正常，且在 NTFS 严格只读（WD 拒绝新建写入）提取树下直启成功并保留外部数据；
 #   6. 生产 Inno Setup 6 独立安装器编译：加载 packaging/windows/installer.iss 规范，以独立生产 AppId（{{9F7B3E2A-1D4C-4E5F-8A9B-0C1D2E3F4A5B}}）编译单用户（lowest privilege）安装程序；
 #   7. 静默安装与全量文件 SHA-256 比对：在干净测试路径静默安装，逐一比对所有安装后文件哈希；
-#   8. 静默升级与既有数据保持验证：验证覆盖安装保持用户数据哨兵完整无损；
+#   8. 核对独立烟测数据；正式历史版本升级仍按 MANUAL-004 验收；
 #   9. 静默卸载测试：验证卸载后应用二进制完整清除，且独立用户数据（AppData）按规范安全保留；
 #   10. 清单生成与独立交叉校验：生成 SHA256SUMS.txt，调用 Assert-CandidateChecksums 进行双向无死角验签。
 #
@@ -41,54 +41,37 @@ function Require-File([string]$path) {
 # -----------------------------------------------------------------------------
 # 辅助函数：断言独立用户数据目录符合预期
 # -----------------------------------------------------------------------------
-function Assert-IsolatedDataRoot([object]$receipt, [string]$roamingRoot) {
+function Assert-IsolatedDataRoot([object]$receipt, [string]$expectedRoot) {
     if ($null -eq $receipt -or $receipt.userDataDirectory -isnot [string] -or
-        [string]::IsNullOrWhiteSpace($receipt.userDataDirectory) -or
-        [string]::IsNullOrWhiteSpace($roamingRoot) -or
         -not [IO.Path]::IsPathFullyQualified($receipt.userDataDirectory) -or
-        -not [IO.Path]::IsPathFullyQualified($roamingRoot)) {
-        throw 'Electron smoke 未能上报绝对合格的 userData 目录'
+        -not [string]::Equals([IO.Path]::GetFullPath($receipt.userDataDirectory),
+            $expectedRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Electron 烟测未使用本轮专属 userData 目录'
     }
-    $actual = [IO.Path]::GetFullPath([string]$receipt.userDataDirectory).TrimEnd([char[]]@('\', '/'))
-    $root = [IO.Path]::GetFullPath($roamingRoot).TrimEnd([char[]]@('\', '/'))
-    $parent = [IO.Path]::GetDirectoryName($actual)
-    $leaf = [IO.Path]::GetFileName($actual)
-
-    # 生产或候选的 Electron 应用名称校验，确保位于用户的 Roaming AppData 下
-    $namedValid = [string]::Equals($leaf, 'Userscript Auto Healer', [StringComparison]::OrdinalIgnoreCase) -or
-                  [string]::Equals($leaf, 'userscript-auto-healer', [StringComparison]::OrdinalIgnoreCase) -or
-                  [string]::Equals($leaf, 'Userscript Auto Healer Candidate', [StringComparison]::OrdinalIgnoreCase) -or
-                  [string]::Equals($leaf, 'userscript-auto-healer-candidate', [StringComparison]::OrdinalIgnoreCase)
-
-    if (-not $namedValid -or -not [string]::Equals($parent, $root, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Electron userData 目录未正确定位至用户的 AppData 根目录下：$actual"
-    }
-    return $actual
 }
 
-# -----------------------------------------------------------------------------
-# 辅助函数：断言用户数据在不同生命周期之间完整保留
-# -----------------------------------------------------------------------------
+# 核对启动使用相同隔离目录，并保留跨阶段测试数据。
 function Assert-RetainedData([object]$receipt, [string]$expectedRoot,
-                             [string]$canary, [string]$value, [string]$roamingRoot) {
-    $actual = Assert-IsolatedDataRoot $receipt $roamingRoot
-    if (-not [string]::Equals($actual, $expectedRoot, [StringComparison]::OrdinalIgnoreCase) -or
-        -not (Test-Path -LiteralPath $canary -PathType Leaf) -or
+                             [string]$canary, [string]$value) {
+    Assert-IsolatedDataRoot $receipt $expectedRoot
+    if (-not (Test-Path -LiteralPath $canary -PathType Leaf) -or
         [IO.File]::ReadAllText($canary) -cne $value) {
-        throw '应用 userData 身份或保留数据在不同启动阶段之间发生改变或丢失'
+        throw '应用 userData 测试数据在不同启动阶段之间发生改变或丢失'
     }
 }
 
-# -----------------------------------------------------------------------------
-# 辅助函数：执行 Electron 受限沙箱启动烟测并收集回执
-# -----------------------------------------------------------------------------
-function Smoke([string]$exe, [string]$cwd, [string]$name, [string]$temp) {
+function Smoke([string]$exe, [string]$cwd, [string]$name, [string]$temp, [string]$profile) {
     Require-File $exe
     $receipt = Join-Path $temp "production-shell-$name.json"
     $env:UAH_SMOKE_RECEIPT = $receipt
     $p = $null
     try {
-        $p = Start-Process -FilePath $exe -ArgumentList @('--uahtest-shell-only') -WorkingDirectory $cwd -PassThru
+        # 指定本轮专属 Profile 与缓存，避免打开执行账号的正式产品数据。
+        $cache = Join-Path $temp 'smoke-cache'
+        $p = Start-Process -FilePath $exe -ArgumentList @(
+            '--uahtest-shell-only', ('--user-data-dir="' + $profile + '"'),
+            ('--disk-cache-dir="' + $cache + '"')
+        ) -WorkingDirectory $cwd -PassThru -WindowStyle Hidden
         if (-not $p.WaitForExit(90000)) {
             if (-not $p.HasExited) {
                 $p.Kill()
@@ -119,6 +102,7 @@ function Smoke([string]$exe, [string]$cwd, [string]$name, [string]$temp) {
         $r.automaticRepairAvailable -ne $false) {
         throw "不安全的 Shell 回执：$name"
     }
+    Assert-IsolatedDataRoot $r $profile
     return $r
 }
 
@@ -163,10 +147,7 @@ $out = Join-Path $temp 'deliverables'
 $stage = Join-Path $temp 'portable-app'
 New-Item -ItemType Directory -Path $out, $stage | Out-Null
 
-$smokeRoaming = $env:APPDATA
-if (-not $smokeRoaming -or -not [IO.Path]::IsPathRooted($smokeRoaming)) {
-    throw 'Windows Roaming AppData 路径不可用'
-}
+$userDataRoot = Join-Path $temp 'smoke-user-data'
 
 # =============================================================================
 # 第二阶段：生产暂存目录组装（Electron 运行时 + 编译代码 + 生产依赖 + 元数据）
@@ -208,9 +189,7 @@ Copy-Item -LiteralPath (Join-Path $root 'node_modules\acorn') -Destination (Join
 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $app 'package.json') -Encoding utf8
 
 # 执行暂存目录 Electron 启动烟测并验证独立 userData 隔离
-$stagedReceipt = Smoke (Join-Path $stage 'UserscriptAutoHealer.exe') $stage 'staged' $temp
-$userDataRoot = Assert-IsolatedDataRoot $stagedReceipt $smokeRoaming
-New-Item -ItemType Directory -Path $userDataRoot -Force | Out-Null
+$null = Smoke (Join-Path $stage 'UserscriptAutoHealer.exe') $stage 'staged' $temp $userDataRoot
 
 $canary = Join-Path $userDataRoot 'production-smoke-retention-canary.txt'
 if (Test-Path -LiteralPath $canary) {
@@ -317,8 +296,8 @@ foreach ($original in $sourceFiles) {
     }
 }
 
-$expandedReceipt = Smoke (Join-Path $expanded 'UserscriptAutoHealer.exe') $temp 'extracted' $temp
-Assert-RetainedData $expandedReceipt $userDataRoot $canary $canaryText $smokeRoaming
+$expandedReceipt = Smoke (Join-Path $expanded 'UserscriptAutoHealer.exe') $temp 'extracted' $temp $userDataRoot
+Assert-RetainedData $expandedReceipt $userDataRoot $canary $canaryText
 
 # 验证 Windows NTFS 权限：在解压目录实施拒绝写数据/新建文件（FILE_WRITE_DATA / WD），确保只读目录下直启正常
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
@@ -343,8 +322,8 @@ try {
     if (-not $permissionDenied -or (Test-Path -LiteralPath $unexpectedWrite)) {
         throw '在已配置只读权限的便携目录中依然能够新建写入文件'
     }
-    $readonlyReceipt = Smoke (Join-Path $expanded 'UserscriptAutoHealer.exe') $expanded 'extracted-readonly' $temp
-    Assert-RetainedData $readonlyReceipt $userDataRoot $canary $canaryText $smokeRoaming
+    $readonlyReceipt = Smoke (Join-Path $expanded 'UserscriptAutoHealer.exe') $expanded 'extracted-readonly' $temp $userDataRoot
+    Assert-RetainedData $readonlyReceipt $userDataRoot $canary $canaryText
 } finally {
     & icacls.exe $expanded /remove:d $removeRule | Out-Null
 }
@@ -393,37 +372,68 @@ if ($LASTEXITCODE -ne 0) {
 $exe = Join-Path $out "$setupName.exe"
 Require-File $exe
 
-# 静默安装测试（安装到临时专用目录）
+# 生产安装器使用正式 AppId。烟测只允许使用本轮临时位置，且要求没有现有登记。
 $installedPath = Join-Path $temp 'installed-app'
-$p = Start-Process -FilePath $exe -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$installedPath") -PassThru -Wait
-if ($p.ExitCode -ne 0) {
-    throw "生产安装器静默安装执行失败，退出码：$($p.ExitCode)"
-}
-
-# 逐一比对已安装的全部应用文件哈希
-foreach ($original in $sourceFiles) {
-    $relative = $original.FullName.Substring($stage.Length + 1)
-    $installed = Join-Path $installedPath $relative
-    Require-File $installed
-    if ((Get-FileHash -LiteralPath $original.FullName -Algorithm SHA256).Hash -ne
-        (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash) {
-        throw "安装后文件与源构建文件 SHA-256 校验和不匹配：$relative"
+$installedExe = Join-Path $installedPath 'UserscriptAutoHealer.exe'
+$installRegistryPaths = @(
+    foreach ($hive in @('HKCU:', 'HKLM:')) {
+        foreach ($software in @('Software', 'Software/WOW6432Node')) {
+            foreach ($id in @('{9F7B3E2A-1D4C-4E5F-8A9B-0C1D2E3F4A5B}_is1', '{9F7B3E2A-1D4C-4E5F-8A9B-0C1D2E3F4A5B}}_is1')) {
+                "$hive/$software/Microsoft/Windows/CurrentVersion/Uninstall/$id"
+            }
+        }
+    }
+)
+foreach ($path in ($installRegistryPaths + @($installedPath))) {
+    if (Test-Path -LiteralPath $path) {
+        throw '已存在正式应用安装登记或试验安装目录，取消安装烟测'
     }
 }
-Write-Output "PASS: 生产安装器全量文件哈希一致性比对通过 ($($sourceFiles.Count) 项文件)"
+try {
+    $p = Start-Process -FilePath $exe -ArgumentList @(
+        '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOICONS',
+        ('/DIR="' + $installedPath + '"')
+    ) -PassThru -Wait -WindowStyle Hidden
+    try {
+        if ($p.ExitCode -ne 0) {
+            throw "生产安装器静默安装执行失败，退出码：$($p.ExitCode)"
+        }
+    } finally { $p.Dispose() }
 
-# 运行已安装应用烟测并验证数据保持
-$installedReceipt = Smoke (Join-Path $installedPath 'UserscriptAutoHealer.exe') $installedPath 'installed' $temp
-Assert-RetainedData $installedReceipt $userDataRoot $canary $canaryText $smokeRoaming
+    foreach ($original in $sourceFiles) {
+        $relative = $original.FullName.Substring($stage.Length + 1)
+        $installed = Join-Path $installedPath $relative
+        Require-File $installed
+        if ((Get-FileHash -LiteralPath $original.FullName -Algorithm SHA256).Hash -ne
+            (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash) {
+            throw "安装后文件与源构建文件 SHA-256 校验和不匹配：$relative"
+        }
+    }
+    Write-Output "PASS: 生产安装器全量文件哈希一致性比对通过 ($($sourceFiles.Count) 项文件)"
 
-# 静默卸载测试
-$uninstall = Get-ChildItem -LiteralPath $installedPath -Filter 'unins*.exe' | Select-Object -First 1
-if (-not $uninstall) {
-    throw '安装目录中未找到 Inno Setup 卸载程序（unins*.exe）'
-}
-$p = Start-Process -FilePath $uninstall.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -PassThru -Wait
-if ($p.ExitCode -ne 0 -or (Test-Path (Join-Path $installedPath 'UserscriptAutoHealer.exe'))) {
-    throw '生产安装器静默卸载失败，应用程序未完全清除'
+    $installedReceipt = Smoke $installedExe $installedPath 'installed' $temp $userDataRoot
+    Assert-RetainedData $installedReceipt $userDataRoot $canary $canaryText
+} finally {
+    # 散列核验或烟测失败时，仍只调用本轮临时安装的卸载器。
+    $uninstall = Join-Path $installedPath 'unins000.exe'
+    if (Test-Path -LiteralPath $uninstall -PathType Leaf) {
+        Assert-CandidatePortableNoReparsePath $env:RUNNER_TEMP $uninstall
+        if (Test-Path -LiteralPath $installedExe -PathType Leaf) {
+            $null = Wait-CandidatePortableProcessExit $installedExe
+        }
+        $p = Start-Process -FilePath $uninstall -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART',
+            ('/LOG="' + (Join-Path $temp 'production-uninstall.log') + '"')
+        ) -PassThru -Wait -WindowStyle Hidden
+        try {
+            if ($p.ExitCode -ne 0) { throw '生产安装器静默卸载失败' }
+        } finally { $p.Dispose() }
+    }
+    foreach ($path in ($installRegistryPaths + @($installedPath))) {
+        if (Test-Path -LiteralPath $path) {
+            throw '生产安装烟测残留登记或临时安装目录，请核对本轮卸载日志'
+        }
+    }
 }
 
 # 验证卸载后独立用户数据依然完整保留
